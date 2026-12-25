@@ -86,4 +86,28 @@
     <string name="my_meals_empty_title">No saved meals yet</string>
     <string name="my_meals_empty_subtitle">Add items with blue +, tap Your Meal to name it, and tap Quick Save.</string>
     <string name="my_meals_no_matches">No matching saved meals</string>
+
+    <string name="title_edit_template">Edit Meal Template</string>
+    <string name="title_swap_food">Swap Food</string>
+    <string name="title_add_food_to_meal">Add Food to Meal</string>
+    <string name="label_meal_name_optional">Meal name (optional)</string>
+    <string name="label_template_name">Meal name</string>
+    <string name="error_template_name_required">Template name is required</string>
+    <string name="meal_detail_empty">No foods left in this meal. Add at least one food to save.</string>
+    <string name="portion_amount_summary">%1$s · %2$s servings</string>
+    <string name="action_edit_food_item">Edit %1$s</string>
+    <string name="action_swap_food_item">Swap %1$s</string>
+    <string name="action_add_missing_food">Add missing food items</string>
+    <string name="action_save_meal">Save meal</string>
+    <string name="unit_grams_label">Grams</string>
+    <string name="unit_servings_label">Servings</string>
+    <string name="serving_reference_hint">1 serving = %1$s</string>
+    <string name="dialog_unsaved_title">Unsaved changes</string>
+    <string name="dialog_unsaved_message">Do you want to save your changes before leaving?</string>
+    <string name="action_save">Save</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_swap">Swap</string>
+    <string name="action_add">Add</string>
+    <string name="action_pick_swap">Swap with %1$s</string>
+    <string name="action_pick_add">Add %1$s</string>
 </resources>

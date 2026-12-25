@@ -1,45 +1,35 @@
 package at.casperzielinski.macrotracker.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.backup.BackupMenu
 import at.casperzielinski.macrotracker.ui.addfood.AddFoodRouteScreen
 import at.casperzielinski.macrotracker.ui.createfood.EditFoodScreen
 import at.casperzielinski.macrotracker.ui.home.HomeRouteScreen
+import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailRouteScreen
 import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
+import at.casperzielinski.macrotracker.ui.mealdetail.PendingMealPick
+import at.casperzielinski.macrotracker.ui.mealdetail.PickFoodRouteScreen
 import java.time.LocalDate
 
 @Composable
 fun MacroTrackerNavHost(
-    startDestination: NavKey = HomeRoute,
+    initialBackStack: List<NavKey> = listOf(HomeRoute),
 ) {
-    val backStack = rememberNavBackStack(startDestination)
+    val backStack = rememberNavBackStack(*initialBackStack.toTypedArray())
+    var pendingPick by remember { mutableStateOf<PendingMealPick?>(null) }
 
-    fun goBack() {
-        if (backStack.size > 1) {
+    fun goBack(from: NavKey) {
+        if (backStack.size > 1 && backStack.lastOrNull() == from) {
             backStack.removeLastOrNull()
         }
     }
@@ -52,7 +42,10 @@ fun MacroTrackerNavHost(
 
     NavDisplay(
         backStack = backStack,
-        onBack = ::goBack,
+        onBack = {
+            val top = backStack.lastOrNull()
+            if (top != null) goBack(top)
+        },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -68,72 +61,48 @@ fun MacroTrackerNavHost(
             entry<AddFoodRoute> { route ->
                 AddFoodRouteScreen(
                     date = LocalDate.ofEpochDay(route.epochDay),
-                    onBack = ::goBack,
-                    onLogged = ::goBack,
+                    onBack = { goBack(route) },
+                    onLogged = { goBack(route) },
                     onOpenTemplate = { templateId ->
                         navigateTo(MealDetailRoute(MealDetailTarget.Template(templateId)))
                     },
                 )
             }
             entry<MealDetailRoute> { route ->
-                PlaceholderSubScreen(
-                    title = stringResource(R.string.title_meal_detail),
-                    subtitle = route.target.toString(),
-                    onBack = ::goBack,
+                MealDetailRouteScreen(
+                    target = route.target,
+                    pendingPick = pendingPick,
+                    onConsumePick = { pendingPick = null },
+                    onBack = { goBack(route) },
+                    onEditFood = { foodId -> navigateTo(EditFoodRoute(foodId)) },
+                    onSwapPortion = { portionId ->
+                        navigateTo(PickFoodRoute(target = route.target, swapPortionId = portionId))
+                    },
+                    onAddFoodItem = {
+                        navigateTo(PickFoodRoute(target = route.target, swapPortionId = null))
+                    },
+                )
+            }
+            entry<PickFoodRoute> { route ->
+                PickFoodRouteScreen(
+                    isSwap = route.swapPortionId != null,
+                    onBack = { goBack(route) },
+                    onPick = { item ->
+                        pendingPick = PendingMealPick(
+                            target = route.target,
+                            swapPortionId = route.swapPortionId,
+                            item = item,
+                        )
+                        goBack(route)
+                    },
                 )
             }
             entry<EditFoodRoute> { route ->
                 EditFoodScreen(
                     foodId = route.foodId,
-                    onBack = ::goBack,
+                    onBack = { goBack(route) },
                 )
             }
         },
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlaceholderSubScreen(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = title, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
