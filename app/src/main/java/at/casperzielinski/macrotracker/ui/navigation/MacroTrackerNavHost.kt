@@ -66,6 +66,7 @@ fun MacroTrackerNavHost(
                     onOpenTemplate = { templateId ->
                         navigateTo(MealDetailRoute(MealDetailTarget.Template(templateId)))
                     },
+                    onEditFood = { foodId -> navigateTo(EditFoodRoute(foodId)) },
                 )
             }
             entry<MealDetailRoute> { route ->
@@ -88,12 +89,15 @@ fun MacroTrackerNavHost(
                     isSwap = route.swapPortionId != null,
                     onBack = { goBack(route) },
                     onPick = { item ->
-                        pendingPick = PendingMealPick(
-                            target = route.target,
-                            swapPortionId = route.swapPortionId,
-                            item = item,
-                        )
-                        goBack(route)
+                        // Ein Doppeltipp trifft den Picker noch, während er schon schließt.
+                        if (backStack.lastOrNull() == route) {
+                            pendingPick = PendingMealPick(
+                                target = route.target,
+                                swapPortionId = route.swapPortionId,
+                                item = item,
+                            )
+                            goBack(route)
+                        }
                     },
                 )
             }

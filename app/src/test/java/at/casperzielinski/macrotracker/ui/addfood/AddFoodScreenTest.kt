@@ -416,4 +416,44 @@ class AddFoodScreenTest {
         }
         return { dispatcher }
     }
+
+    @Test
+    fun amountDialogOpensEditFood() {
+        var editedFoodId: Long? = null
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(
+                        date = today,
+                        entries = listOf(AddFoodEntry("food:1", Portion(1, SampleData.oats, 80.0))),
+                    ),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.Home,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = {},
+                    onQuickLog = {},
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = {},
+                    onEditFood = { editedFoodId = it },
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Oats").performClick()
+        composeRule.onNodeWithContentDescription("Edit Oats").performClick()
+
+        assertEquals(SampleData.oats.id, editedFoodId)
+    }
 }

@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.data.fake.SampleData
+import at.casperzielinski.macrotracker.ui.components.DeleteAction
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +91,15 @@ fun EditFoodScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                actions = {
+                    if (state.isEditMode && !state.isLoading) {
+                        DeleteAction(
+                            title = stringResource(R.string.dialog_delete_food_title),
+                            text = stringResource(R.string.dialog_delete_food_text),
+                            onDelete = viewModel::delete,
                         )
                     }
                 },
