@@ -1,7 +1,8 @@
 package at.casperzielinski.macrotracker.ui.navigation
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -47,6 +48,54 @@ class NavigationTest {
 
         composeRule.onAllNodesWithText("Meal Details").onFirst().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
+
+        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+    }
+
+    @Test
+    fun doubleTapBackDuringTransitionDoesNotCrash() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost()
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithContentDescription("Add food").performClick()
+        composeRule.mainClock.advanceTimeBy(1_000)
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        val backButtons = composeRule.onAllNodesWithContentDescription("Back")
+        if (backButtons.fetchSemanticsNodes().isNotEmpty()) {
+            backButtons.onFirst().performClick()
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+
+        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+    }
+
+    @Test
+    fun doubleTapAddFoodDoesNotPushDuplicateRoute() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost()
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithContentDescription("Add food").performClick()
+        composeRule.mainClock.advanceTimeBy(100)
+        val addButtons = composeRule.onAllNodesWithContentDescription("Add food")
+        if (addButtons.fetchSemanticsNodes().isNotEmpty()) {
+            addButtons.onFirst().performClick()
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.mainClock.advanceTimeBy(1_000)
 
         composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
     }
