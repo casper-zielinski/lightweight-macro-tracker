@@ -21,7 +21,9 @@ import at.casperzielinski.macrotracker.domain.contentKey
 import at.casperzielinski.macrotracker.domain.portions
 import at.casperzielinski.macrotracker.domain.sum
 import java.time.LocalDate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,6 +64,7 @@ class AddFoodViewModel(
     private val query = MutableStateFlow("")
     private val draft = savedState.getStateFlow(DRAFT, Json.encodeToString(MealDraft()))
     private val loggedEvents = Channel<Unit>(Channel.BUFFERED)
+    private var logJob: Job? = null
 
     /** Meldet jedes erfolgreiche Loggen (grünes Plus oder Quick Save). */
     val logged: Flow<Unit> = loggedEvents.receiveAsFlow()
@@ -91,9 +94,11 @@ class AddFoodViewModel(
 
     /** Grünes Plus. Für eine andere Menge `portion.copy(grams = ...)` übergeben. */
     fun log(item: Item) {
-        viewModelScope.launch {
+        if (logJob?.isActive == true) return
+        logJob = viewModelScope.launch {
             logRepository.log(date, item)
             loggedEvents.send(Unit)
+            delay(DOUBLE_TAP_MILLIS)
         }
     }
 
@@ -128,6 +133,9 @@ class AddFoodViewModel(
 
     companion object {
         private const val DRAFT = "draft"
+
+        /** So lange zählt ein weiterer Tipp auf das grüne Plus als versehentlicher Doppeltipp. */
+        private const val DOUBLE_TAP_MILLIS = 1_000L
 
         fun factory(container: AppContainer, date: LocalDate) = viewModelFactory {
             initializer {
