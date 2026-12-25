@@ -1,0 +1,51 @@
+classDiagram
+    class Item {
+        <<sealed interface>>
+        +Long id
+        +String? name
+        +Macros macros
+    }
+    class Meal {
+        +Long id
+        +String? name
+        +List~Portion~ portions
+        +Boolean isTemplate
+        +Macros macros
+    }
+    class Portion {
+        +Long id
+        +Food food
+        +Double grams
+        +Macros macros
+    }
+    class Food {
+        +Long id
+        +String name
+        +Double referenceGrams
+        +Macros macrosPerReference
+    }
+    class LogItem {
+        +Long id
+        +LocalDate date
+        +Instant loggedAt
+        +Item item
+    }
+    class DayLog {
+        +LocalDate date
+        +List~LogItem~ entries
+        +Macros totalMacros
+    }
+    class Macros {
+        +Double kcal
+        +Double proteinG
+        +Double carbsG
+        +Double fatG
+    }
+
+    Item <|.. Meal
+    Item <|.. Portion
+    Meal "1" *-- "1..*" Portion
+    Portion "*" --> "1" Food
+    DayLog "1" o-- "*" LogItem
+    LogItem "1" *-- "1" Item
+    Food *-- Macros

@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+local.properties
+build/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+.DS_Store
+
+
+# Gespeicherte Webseite, lokal
+docs/UML_Data_Definition*
