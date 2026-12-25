@@ -1,0 +1,100 @@
+package at.casperzielinski.macrotracker.data.room
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface FoodDao {
+    @Query("SELECT * FROM foods WHERE :includeHidden OR NOT isHidden")
+    fun observe(includeHidden: Boolean): Flow<List<FoodEntity>>
+
+    // SQLite nimmt grams aus der Zeile mit dem größten loggedAtMillis.
+    @Query(
+        """
+        SELECT portions.foodId, portions.grams, MAX(logs.loggedAtMillis) AS loggedAtMillis
+        FROM portions
+        LEFT JOIN meals ON meals.id = portions.mealId
+        JOIN logs ON logs.id = COALESCE(portions.logId, meals.logId)
+        GROUP BY portions.foodId
+        """,
+    )
+    fun observeLastUsedGrams(): Flow<List<LastUsedGrams>>
+
+    @Query("SELECT * FROM foods WHERE id = :id")
+    suspend fun get(id: Long): FoodEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM portions WHERE foodId = :id)")
+    suspend fun isUsed(id: Long): Boolean
+
+    @Insert
+    suspend fun insert(food: FoodEntity): Long
+
+    @Update
+    suspend fun update(food: FoodEntity)
+
+    @Query("UPDATE foods SET isHidden = 1 WHERE id = :id")
+    suspend fun hide(id: Long)
+
+    @Query("DELETE FROM foods WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface MealDao {
+    @Transaction
+    @Query("SELECT * FROM meals WHERE logId IS NULL")
+    fun observeTemplates(): Flow<List<MealWithPortions>>
+
+    @Transaction
+    @Query("SELECT * FROM meals WHERE id = :id AND logId IS NULL")
+    suspend fun getTemplate(id: Long): MealWithPortions?
+
+    @Insert
+    suspend fun insert(meal: MealEntity): Long
+
+    @Insert
+    suspend fun insertPortions(portions: List<PortionEntity>)
+
+    @Query("UPDATE meals SET name = :name WHERE id = :id AND logId IS NULL")
+    suspend fun renameTemplate(id: Long, name: String?): Int
+
+    @Query("DELETE FROM portions WHERE mealId = :mealId")
+    suspend fun deletePortions(mealId: Long)
+
+    @Query("DELETE FROM meals WHERE id = :id AND logId IS NULL")
+    suspend fun deleteTemplate(id: Long)
+}
+
+@Dao
+interface LogDao {
+    @Transaction
+    @Query("SELECT * FROM logs WHERE epochDay = :epochDay ORDER BY loggedAtMillis, id")
+    fun observeDay(epochDay: Long): Flow<List<LogWithItem>>
+
+    @Transaction
+    @Query("SELECT * FROM logs ORDER BY loggedAtMillis DESC, id DESC LIMIT :limit")
+    fun observeLatest(limit: Int): Flow<List<LogWithItem>>
+
+    @Transaction
+    @Query("SELECT * FROM logs WHERE id = :id")
+    suspend fun get(id: Long): LogWithItem?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM logs WHERE id = :id)")
+    suspend fun exists(id: Long): Boolean
+
+    @Insert
+    suspend fun insert(log: LogEntity): Long
+
+    @Query("DELETE FROM logs WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM meals WHERE logId = :logId")
+    suspend fun deleteMeal(logId: Long)
+
+    @Query("DELETE FROM portions WHERE logId = :logId")
+    suspend fun deletePortion(logId: Long)
+}
