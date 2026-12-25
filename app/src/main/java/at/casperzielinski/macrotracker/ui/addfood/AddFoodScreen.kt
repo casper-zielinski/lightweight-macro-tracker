@@ -245,12 +245,14 @@ fun AddFoodScreen(
                     onGoToCreate = { onSelectTab(AddFoodTab.Create) },
                 )
 
-                AddFoodTab.MyMeals -> MyMealsPlaceholderContent(
-                    templateCount = state.myMeals.size,
+                AddFoodTab.MyMeals -> MyMealsList(
+                    templates = state.myMeals,
+                    isSearching = state.query.isNotBlank(),
+                    isLoading = state.isLoading,
                     bottomPadding = innerPadding.calculateBottomPadding(),
-                    onOpenFirstTemplate = {
-                        state.myMeals.firstOrNull()?.item?.id?.let(onOpenTemplate)
-                    },
+                    onTemplateClick = { entry -> onOpenTemplate(entry.item.id) },
+                    onAddToMeal = { onAddToMeal(it.item) },
+                    onQuickLog = { onQuickLog(it.item) },
                 )
 
                 AddFoodTab.Create -> CreateFoodForm(
@@ -773,43 +775,77 @@ private fun YourMealBar(
 }
 
 @Composable
-private fun MyMealsPlaceholderContent(
-    templateCount: Int,
+private fun MyMealsList(
+    templates: List<AddFoodEntry>,
+    isSearching: Boolean,
+    isLoading: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
-    onOpenFirstTemplate: () -> Unit,
+    onTemplateClick: (AddFoodEntry) -> Unit,
+    onAddToMeal: (AddFoodEntry) -> Unit,
+    onQuickLog: (AddFoodEntry) -> Unit,
 ) {
-    Box(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = bottomPadding + 16.dp),
-        contentAlignment = Alignment.TopCenter,
+            .imePadding(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 14.dp,
+            bottom = bottomPadding + 16.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.tab_my_meals),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.my_meals_count_hint, templateCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (templateCount > 0) {
-                    TextButton(onClick = onOpenFirstTemplate) {
-                        Text(stringResource(R.string.title_meal_detail))
+        item(key = "my_meals_header") {
+            Text(
+                text = stringResource(
+                    if (isSearching) R.string.section_search_results else R.string.tab_my_meals,
+                ),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+
+        if (templates.isEmpty() && !isLoading) {
+            item(key = "my_meals_empty") {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isSearching) R.string.my_meals_no_matches else R.string.my_meals_empty_title,
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (!isSearching) {
+                            Text(
+                                text = stringResource(R.string.my_meals_empty_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+            }
+        } else {
+            items(items = templates, key = { it.key }) { entry ->
+                AddFoodEntryCard(
+                    entry = entry,
+                    onClick = { onTemplateClick(entry) },
+                    onAddToMeal = { onAddToMeal(entry) },
+                    onQuickLog = { onQuickLog(entry) },
+                )
             }
         }
     }
