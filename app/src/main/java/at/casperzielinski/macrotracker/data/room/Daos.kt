@@ -98,3 +98,52 @@ interface LogDao {
     @Query("DELETE FROM portions WHERE logId = :logId")
     suspend fun deletePortion(logId: Long)
 }
+
+/** Ganze Tabellen für Export und Import. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM foods ORDER BY id")
+    suspend fun foods(): List<FoodEntity>
+
+    @Query("SELECT * FROM logs ORDER BY id")
+    suspend fun logs(): List<LogEntity>
+
+    @Query("SELECT * FROM meals ORDER BY id")
+    suspend fun meals(): List<MealEntity>
+
+    @Query("SELECT * FROM portions ORDER BY id")
+    suspend fun portions(): List<PortionEntity>
+
+    @Insert
+    suspend fun insertFoods(foods: List<FoodEntity>)
+
+    @Insert
+    suspend fun insertLogs(logs: List<LogEntity>)
+
+    @Insert
+    suspend fun insertMeals(meals: List<MealEntity>)
+
+    @Insert
+    suspend fun insertPortions(portions: List<PortionEntity>)
+
+    /** Reihenfolge wegen der Foreign Keys: Portionen zuerst, Foods zuletzt. */
+    @Transaction
+    suspend fun clear() {
+        deletePortions()
+        deleteMeals()
+        deleteLogs()
+        deleteFoods()
+    }
+
+    @Query("DELETE FROM portions")
+    suspend fun deletePortions()
+
+    @Query("DELETE FROM meals")
+    suspend fun deleteMeals()
+
+    @Query("DELETE FROM logs")
+    suspend fun deleteLogs()
+
+    @Query("DELETE FROM foods")
+    suspend fun deleteFoods()
+}
