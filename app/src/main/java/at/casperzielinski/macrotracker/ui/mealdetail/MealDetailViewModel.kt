@@ -120,6 +120,15 @@ class MealDetailViewModel(
         }
     }
 
+    /** Löscht die Vorlage und meldet [closed]. Geloggte Kopien bleiben. Bei einem Log ohne Wirkung. */
+    fun deleteTemplate() {
+        if (target !is MealDetailTarget.Template) return
+        viewModelScope.launch {
+            mealRepository.deleteTemplate(target.id)
+            closedEvents.send(Unit)
+        }
+    }
+
     private suspend fun load() {
         val item = when (target) {
             is MealDetailTarget.Log -> logRepository.getLog(target.id)?.item

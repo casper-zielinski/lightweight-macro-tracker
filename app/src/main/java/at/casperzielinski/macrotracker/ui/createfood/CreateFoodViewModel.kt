@@ -161,6 +161,15 @@ class CreateFoodViewModel(
         }
     }
 
+    /** Löscht das bearbeitete Food und meldet [missing]. Schon geloggte Einträge bleiben erhalten. */
+    fun delete() {
+        if (foodId == null) return
+        viewModelScope.launch {
+            foodRepository.deleteFood(foodId)
+            missingEvents.send(Unit)
+        }
+    }
+
     companion object {
         private const val INPUT = "input"
 

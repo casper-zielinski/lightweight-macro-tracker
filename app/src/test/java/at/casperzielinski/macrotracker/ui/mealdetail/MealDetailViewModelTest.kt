@@ -183,6 +183,28 @@ class MealDetailViewModelTest {
     }
 
     @Test
+    fun deletingATemplateKeepsLogsAndCloses() = runTest {
+        repository.log(today, template)
+        val viewModel = viewModel(MealDetailTarget.Template(template.id))
+        val closed = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.closed.collect { closed += it } }
+
+        viewModel.deleteTemplate()
+
+        assertTrue(repository.observeTemplates().first().isEmpty())
+        assertEquals("Breakfast", logged(today).name)
+        assertEquals(1, closed.size)
+    }
+
+    @Test
+    fun deleteTemplateDoesNothingForALog() = runTest {
+        logViewModel().deleteTemplate()
+
+        assertEquals(1, repository.observeTemplates().first().size)
+        assertEquals("Breakfast", logged(today).name)
+    }
+
+    @Test
     fun changesSurviveProcessDeath() = runTest {
         val savedState = SavedStateHandle()
         val target = MealDetailTarget.Log(repository.log(today, template))

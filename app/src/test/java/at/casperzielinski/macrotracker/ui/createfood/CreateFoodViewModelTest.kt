@@ -161,6 +161,21 @@ class CreateFoodViewModelTest {
     }
 
     @Test
+    fun deletingFoodRemovesItAndEmitsMissing() = runTest {
+        val id = repository.saveFood(
+            Food(name = "Egg", referenceGrams = 60.0, macrosPerReference = Macros(90.0, 7.5, 0.6, 6.6)),
+        )
+        val viewModel = CreateFoodViewModel(foodId = id, foodRepository = repository)
+        val missing = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.missing.collect { missing += it } }
+
+        viewModel.delete()
+
+        assertTrue(repository.observeFoods().first().isEmpty())
+        assertEquals(1, missing.size)
+    }
+
+    @Test
     fun missingFoodEmitsMissingEvent() = runTest {
         val viewModel = CreateFoodViewModel(foodId = 999L, foodRepository = repository)
         val missing = mutableListOf<Unit>()
