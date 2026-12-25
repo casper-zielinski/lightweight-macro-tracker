@@ -41,13 +41,21 @@ fun MacroTrackerNavHost(
 ) {
     val backStack = rememberNavBackStack(startDestination)
 
+    fun goBack() {
+        if (backStack.size > 1) {
+            backStack.removeLastOrNull()
+        }
+    }
+
+    fun navigateTo(route: NavKey) {
+        if (backStack.lastOrNull() != route) {
+            backStack.add(route)
+        }
+    }
+
     NavDisplay(
         backStack = backStack,
-        onBack = {
-            if (backStack.size > 1) {
-                backStack.removeLastOrNull()
-            }
-        },
+        onBack = ::goBack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -55,29 +63,29 @@ fun MacroTrackerNavHost(
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomePlaceholderScreen(
-                    onAddFood = { backStack.add(AddFoodRoute(LocalDate.now().toEpochDay())) },
-                    onOpenMealDetail = { backStack.add(MealDetailRoute(MealDetailTarget.Log(1L))) },
-                    onCreateFood = { backStack.add(EditFoodRoute(foodId = null)) },
+                    onAddFood = { navigateTo(AddFoodRoute(LocalDate.now().toEpochDay())) },
+                    onOpenMealDetail = { navigateTo(MealDetailRoute(MealDetailTarget.Log(1L))) },
+                    onCreateFood = { navigateTo(EditFoodRoute(foodId = null)) },
                 )
             }
             entry<AddFoodRoute> { route ->
                 PlaceholderSubScreen(
                     title = stringResource(R.string.title_add_food),
                     subtitle = LocalDate.ofEpochDay(route.epochDay).toString(),
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = ::goBack,
                 )
             }
             entry<MealDetailRoute> { route ->
                 PlaceholderSubScreen(
                     title = stringResource(R.string.title_meal_detail),
                     subtitle = route.target.toString(),
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = ::goBack,
                 )
             }
             entry<EditFoodRoute> { route ->
                 EditFoodScreen(
                     foodId = route.foodId,
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = ::goBack,
                 )
             }
         },
