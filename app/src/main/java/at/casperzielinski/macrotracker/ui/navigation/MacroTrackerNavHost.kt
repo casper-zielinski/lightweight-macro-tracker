@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.backup.BackupMenu
+import at.casperzielinski.macrotracker.ui.addfood.AddFoodRouteScreen
 import at.casperzielinski.macrotracker.ui.createfood.EditFoodScreen
 import at.casperzielinski.macrotracker.ui.home.HomeRouteScreen
 import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
@@ -65,10 +66,13 @@ fun MacroTrackerNavHost(
                 )
             }
             entry<AddFoodRoute> { route ->
-                PlaceholderSubScreen(
-                    title = stringResource(R.string.title_add_food),
-                    subtitle = LocalDate.ofEpochDay(route.epochDay).toString(),
+                AddFoodRouteScreen(
+                    date = LocalDate.ofEpochDay(route.epochDay),
                     onBack = ::goBack,
+                    onLogged = ::goBack,
+                    onOpenTemplate = { templateId ->
+                        navigateTo(MealDetailRoute(MealDetailTarget.Template(templateId)))
+                    },
                 )
             }
             entry<MealDetailRoute> { route ->

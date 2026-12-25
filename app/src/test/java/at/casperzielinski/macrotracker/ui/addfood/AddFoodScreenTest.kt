@@ -1,0 +1,167 @@
+package at.casperzielinski.macrotracker.ui.addfood
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import at.casperzielinski.macrotracker.data.fake.SampleData
+import at.casperzielinski.macrotracker.domain.Item
+import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.ui.createfood.CreateFoodUiState
+import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AddFoodScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val today = LocalDate.of(2026, 12, 25)
+    private val oatsEntry = AddFoodEntry("food:1", Portion(1, SampleData.oats, 80.0), today)
+
+    @Test
+    fun bluePlusAddsToMealAndGreenPlusQuickLogs() {
+        var addedItem: Item? = null
+        var loggedItem: Item? = null
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(date = today, entries = listOf(oatsEntry)),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.Home,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = { addedItem = it },
+                    onQuickLog = { loggedItem = it },
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = {},
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Add Oats to meal").performClick()
+        assertEquals(oatsEntry.item, addedItem)
+
+        composeRule.onNodeWithContentDescription("Log Oats now").performClick()
+        assertEquals(oatsEntry.item, loggedItem)
+    }
+
+    @Test
+    fun tappingEntryOpensAmountDialogWithCommaDecimalSupport() {
+        var loggedItem: Item? = null
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(date = today, entries = listOf(oatsEntry)),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.Home,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = {},
+                    onQuickLog = { loggedItem = it },
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = {},
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Oats").performClick()
+        composeRule.onNodeWithText("80").performTextClearance()
+        composeRule.onNodeWithText("Amount").performTextInput("125,5")
+        composeRule.onNodeWithText("Log Now").performClick()
+
+        val portion = loggedItem as Portion
+        assertEquals(125.5, portion.grams, 1e-9)
+    }
+
+    @Test
+    fun yourMealBarSupportsNamingAndQuickSave() {
+        var savedName: String? = null
+        var quickSaved = false
+        var mealName by mutableStateOf("")
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(
+                        date = today,
+                        entries = listOf(oatsEntry),
+                        yourMeal = YourMeal(
+                            name = mealName,
+                            portions = listOf(Portion(1, SampleData.oats, 80.0)),
+                        ),
+                    ),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.Home,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = {},
+                    onQuickLog = {},
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {
+                        mealName = it
+                        savedName = it
+                    },
+                    onQuickSave = { quickSaved = true },
+                    onOpenTemplate = {},
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Your Meal").assertIsDisplayed()
+        composeRule.onNodeWithText("Your Meal").performClick()
+        composeRule.onNodeWithText("Meal name").performTextInput("Morning Oats")
+        composeRule.onNodeWithText("OK").performClick()
+
+        assertEquals("Morning Oats", savedName)
+        composeRule.onNodeWithText("Morning Oats").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Quick Save").performClick()
+        assertTrue(quickSaved)
+    }
+}
