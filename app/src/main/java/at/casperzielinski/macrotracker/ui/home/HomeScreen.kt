@@ -56,8 +56,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.collectLatest
 import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.data.fake.SampleData
@@ -93,8 +96,12 @@ fun HomeRouteScreen(
     val deletedMessage = stringResource(R.string.message_entry_deleted)
     val undoLabel = stringResource(R.string.action_undo)
 
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        viewModel.refreshToday()
+    }
+
     LaunchedEffect(viewModel) {
-        viewModel.deleted.collect { deletedItem ->
+        viewModel.deleted.collectLatest { deletedItem ->
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = deletedMessage,

@@ -11,6 +11,7 @@ import at.casperzielinski.macrotracker.domain.Portion
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -30,7 +31,7 @@ class HomeViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 12, 25)
-    private val fixedClock = Clock.fixed(Instant.parse("2026-12-25T12:00:00Z"), ZoneOffset.UTC)
+    private val clock = MutableClock(Instant.parse("2026-12-25T20:00:00Z"))
     private val repository = FakeRepository(TickingClock())
 
     @Test
@@ -86,7 +87,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun selectedDateSurvivesProcessDeath() = runTest {
+    fun selectedDateSurvivesProcessDeathOnSameDay() = runTest {
         val savedState = SavedStateHandle()
         val futureDate = today.plusDays(4)
         viewModel(savedState).selectDate(futureDate)
@@ -95,8 +96,40 @@ class HomeViewModelTest {
         assertEquals(futureDate, restored().selectedDate)
     }
 
+    @Test
+    fun rollsOverToNewTodayAfterMidnightOnProcessRestore() = runTest {
+        val savedState = SavedStateHandle()
+        viewModel(savedState).selectDate(today.plusDays(2))
+
+        clock.now = Instant.parse("2026-12-26T08:00:00Z")
+        val restored = viewModel(savedState).observe(this)
+
+        assertEquals(today.plusDays(1), restored().selectedDate)
+        assertTrue(restored().isToday)
+    }
+
+    @Test
+    fun refreshTodayJumpsToNewDayAfterMidnightOnRunningViewModel() = runTest {
+        val viewModel = viewModel()
+        val state = viewModel.observe(this)
+        assertEquals(today, state().selectedDate)
+
+        // Still same day: planned future selection stays intact on ON_START
+        val planned = today.plusDays(2)
+        viewModel.selectDate(planned)
+        viewModel.refreshToday()
+        assertEquals(planned, state().selectedDate)
+
+        // Next morning: ON_START jumps to the new today
+        clock.now = Instant.parse("2026-12-26T08:00:00Z")
+        viewModel.refreshToday()
+        assertEquals(today.plusDays(1), state().selectedDate)
+        assertEquals(today.plusDays(1), state().today)
+        assertTrue(state().isToday)
+    }
+
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        HomeViewModel(repository, savedState, fixedClock)
+        HomeViewModel(repository, savedState, clock)
 
     private fun HomeViewModel.observe(scope: TestScope): () -> HomeUiState {
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { state.collect {} }
@@ -106,5 +139,11 @@ class HomeViewModelTest {
     private suspend fun saveFood(name: String, kcal: Double): Food {
         val food = Food(name = name, referenceGrams = 100.0, macrosPerReference = Macros(kcal, 10.0, 20.0, 5.0))
         return food.copy(id = repository.saveFood(food))
+    }
+
+    private class MutableClock(var now: Instant) : Clock() {
+        override fun instant(): Instant = now
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = this
     }
 }

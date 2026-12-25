@@ -17,8 +17,10 @@ import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -48,21 +50,26 @@ class HomeViewModel(
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
-    private val initialToday: LocalDate = LocalDate.now(clock)
-    private val selectedEpochDay: StateFlow<Long> = savedState.getStateFlow(
-        SELECTED_EPOCH_DAY,
-        initialToday.toEpochDay(),
-    )
+    private val todayFlow = MutableStateFlow(LocalDate.now(clock))
+    private val selectedEpochDay: StateFlow<Long>
 
     private val deletedEvents = Channel<LogItem>(Channel.BUFFERED)
     val deleted: Flow<LogItem> = deletedEvents.receiveAsFlow()
 
-    val state: StateFlow<HomeUiState> = selectedEpochDay
-        .map { LocalDate.ofEpochDay(it) }
-        .flatMapLatest { selectedDate ->
+    val state: StateFlow<HomeUiState>
+
+    init {
+        refreshToday()
+        selectedEpochDay = savedState.getStateFlow(
+            SELECTED_EPOCH_DAY,
+            todayFlow.value.toEpochDay(),
+        )
+        state = combine(todayFlow, selectedEpochDay) { today, epochDay ->
+            today to LocalDate.ofEpochDay(epochDay)
+        }.flatMapLatest { (today, selectedDate) ->
             logRepository.observeDay(selectedDate).map { dayLog ->
                 HomeUiState(
-                    today = LocalDate.now(clock),
+                    today = today,
                     selectedDate = selectedDate,
                     weekDays = weekDaysFor(selectedDate),
                     entries = dayLog.entries,
@@ -70,19 +77,34 @@ class HomeViewModel(
                     isLoading = false,
                 )
             }
-        }
-        .stateIn(
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = HomeUiState(
-                today = initialToday,
+                today = todayFlow.value,
                 selectedDate = LocalDate.ofEpochDay(selectedEpochDay.value),
                 isLoading = true,
             ),
         )
+    }
+
+    /** If the calendar day rolled over since the date was picked, jump to the new today. */
+    fun refreshToday() {
+        val currentToday = LocalDate.now(clock)
+        todayFlow.value = currentToday
+        val todayEpoch = currentToday.toEpochDay()
+        val selectedOn = savedState.get<Long>(SELECTED_ON_EPOCH_DAY)
+        if (selectedOn != todayEpoch) {
+            savedState[SELECTED_EPOCH_DAY] = todayEpoch
+            savedState[SELECTED_ON_EPOCH_DAY] = todayEpoch
+        }
+    }
 
     fun selectDate(date: LocalDate) {
+        val currentToday = LocalDate.now(clock)
+        todayFlow.value = currentToday
         savedState[SELECTED_EPOCH_DAY] = date.toEpochDay()
+        savedState[SELECTED_ON_EPOCH_DAY] = currentToday.toEpochDay()
     }
 
     fun shiftWeek(deltaWeeks: Long) {
@@ -109,6 +131,7 @@ class HomeViewModel(
 
     companion object {
         private const val SELECTED_EPOCH_DAY = "selected_epoch_day"
+        private const val SELECTED_ON_EPOCH_DAY = "selected_on_epoch_day"
 
         fun factory(container: AppContainer) = viewModelFactory {
             initializer {
