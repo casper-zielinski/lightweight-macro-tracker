@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -88,6 +89,7 @@ import at.casperzielinski.macrotracker.ui.createfood.formatEditableNumber
 import at.casperzielinski.macrotracker.ui.createfood.parseDecimal
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
+import kotlinx.coroutines.flow.collectLatest
 
 enum class AddFoodTab {
     Home,
@@ -109,14 +111,42 @@ fun AddFoodRouteScreen(
     val createFoodViewModel = viewModel<CreateFoodViewModel>(
         factory = CreateFoodViewModel.factory(context.appContainer, foodId = null),
     )
+    AddFoodRouteContent(
+        addFoodViewModel = addFoodViewModel,
+        createFoodViewModel = createFoodViewModel,
+        onBack = onBack,
+        onLogged = onLogged,
+        onOpenTemplate = onOpenTemplate,
+    )
+}
+
+@Composable
+internal fun AddFoodRouteContent(
+    addFoodViewModel: AddFoodViewModel,
+    createFoodViewModel: CreateFoodViewModel,
+    onBack: () -> Unit,
+    onLogged: () -> Unit,
+    onOpenTemplate: (Long) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
     val state by addFoodViewModel.state.collectAsStateWithLifecycle()
     val createFoodState by createFoodViewModel.state.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(AddFoodTab.Home) }
-    val snackbarHostState = remember { SnackbarHostState() }
     val foodCreatedMessage = stringResource(R.string.message_food_created)
+    val loggedMessage = stringResource(R.string.message_logged)
 
     LaunchedEffect(addFoodViewModel) {
-        addFoodViewModel.logged.collect { onLogged() }
+        addFoodViewModel.logged.collectLatest {
+            if (addFoodViewModel.state.value.yourMeal.portions.isEmpty()) {
+                onLogged()
+            } else {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = loggedMessage,
+                    duration = SnackbarDuration.Short,
+                )
+            }
+        }
     }
     LaunchedEffect(createFoodViewModel) {
         createFoodViewModel.saved.collect {

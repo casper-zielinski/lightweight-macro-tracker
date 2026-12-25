@@ -82,6 +82,7 @@
     <string name="label_meal_name">Meal name</string>
     <string name="placeholder_meal_name">e.g. Post-workout</string>
     <string name="message_food_created">Food created</string>
+    <string name="message_logged">Logged</string>
     <string name="my_meals_empty_title">No saved meals yet</string>
     <string name="my_meals_empty_subtitle">Add items with blue +, tap Your Meal to name it, and tap Quick Save.</string>
     <string name="my_meals_no_matches">No matching saved meals</string>
