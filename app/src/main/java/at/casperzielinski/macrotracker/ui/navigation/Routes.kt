@@ -12,3 +12,6 @@ data class AddFoodRoute(val epochDay: Long) : NavKey
 
 @Serializable
 data class MealDetailRoute(val target: MealDetailTarget) : NavKey
+
+@Serializable
+data class EditFoodRoute(val foodId: Long? = null) : NavKey

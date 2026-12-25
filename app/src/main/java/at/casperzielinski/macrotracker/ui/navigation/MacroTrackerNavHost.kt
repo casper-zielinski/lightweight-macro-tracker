@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import at.casperzielinski.macrotracker.R
+import at.casperzielinski.macrotracker.ui.createfood.EditFoodScreen
 import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
@@ -56,6 +57,7 @@ fun MacroTrackerNavHost(
                 HomePlaceholderScreen(
                     onAddFood = { backStack.add(AddFoodRoute(LocalDate.now().toEpochDay())) },
                     onOpenMealDetail = { backStack.add(MealDetailRoute(MealDetailTarget.Log(1L))) },
+                    onCreateFood = { backStack.add(EditFoodRoute(foodId = null)) },
                 )
             }
             entry<AddFoodRoute> { route ->
@@ -72,6 +74,12 @@ fun MacroTrackerNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<EditFoodRoute> { route ->
+                EditFoodScreen(
+                    foodId = route.foodId,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -81,6 +89,7 @@ fun MacroTrackerNavHost(
 private fun HomePlaceholderScreen(
     onAddFood: () -> Unit,
     onOpenMealDetail: () -> Unit,
+    onCreateFood: () -> Unit,
 ) {
     val macroColors = MacroTrackerTheme.macroColors
     Scaffold(
@@ -142,6 +151,9 @@ private fun HomePlaceholderScreen(
             OutlinedButton(onClick = onOpenMealDetail) {
                 Text(stringResource(R.string.title_meal_detail))
             }
+            OutlinedButton(onClick = onCreateFood) {
+                Text(stringResource(R.string.title_create_food))
+            }
         }
     }
 }
@@ -196,6 +208,6 @@ private fun PlaceholderSubScreen(
 @Composable
 private fun HomePlaceholderPreview() {
     MacroTrackerTheme {
-        HomePlaceholderScreen(onAddFood = {}, onOpenMealDetail = {})
+        HomePlaceholderScreen(onAddFood = {}, onOpenMealDetail = {}, onCreateFood = {})
     }
 }
