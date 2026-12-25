@@ -36,4 +36,21 @@
     <string name="error_food_name_required">Name is required</string>
     <string name="error_positive_number">Must be greater than 0</string>
     <string name="error_non_negative_number">Must be 0 or higher</string>
+
+    <string name="macro_initial_protein">P</string>
+    <string name="macro_initial_carbs">C</string>
+    <string name="macro_initial_fat">F</string>
+    <string name="grams_value_format">%1$dg</string>
+    <string name="calories_value_format">%1$d Calories</string>
+    <string name="home_calories_consumed">calories consumed</string>
+    <string name="home_todays_meals">Today\'s Meals</string>
+    <string name="home_date_meals_format">%1$s Meals</string>
+    <string name="home_empty_title">No meals logged yet</string>
+    <string name="home_empty_subtitle">Tap + to log foods or meals for this day</string>
+    <string name="action_today">Today</string>
+    <string name="action_previous_week">Previous week</string>
+    <string name="action_next_week">Next week</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="message_entry_deleted">Entry removed</string>
 </resources>

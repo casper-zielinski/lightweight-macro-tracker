@@ -27,29 +27,13 @@ class NavigationTest {
             }
         }
 
-        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+        composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add food").performClick()
 
         composeRule.onAllNodesWithText("Log Food").onFirst().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
-    }
-
-    @Test
-    fun navigatesFromHomeToMealDetailAndBack() {
-        composeRule.setContent {
-            MacroTrackerTheme {
-                MacroTrackerNavHost()
-            }
-        }
-
-        composeRule.onNodeWithText("Meal Details").performClick()
-
-        composeRule.onAllNodesWithText("Meal Details").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Back").performClick()
-
-        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+        composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
     }
 
     @Test
@@ -73,7 +57,7 @@ class NavigationTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
 
-        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+        composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
     }
 
     @Test
@@ -97,6 +81,6 @@ class NavigationTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.mainClock.advanceTimeBy(1_000)
 
-        composeRule.onNodeWithText("Daily Macros").assertIsDisplayed()
+        composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
     }
 }
