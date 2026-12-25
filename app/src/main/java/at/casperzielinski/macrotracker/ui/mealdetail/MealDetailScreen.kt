@@ -71,6 +71,7 @@ import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.data.fake.SampleData
 import at.casperzielinski.macrotracker.domain.Item
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.ui.components.DeleteAction
 import at.casperzielinski.macrotracker.ui.components.MacroBadgesRow
 import at.casperzielinski.macrotracker.ui.components.formatDisplayGrams
 import at.casperzielinski.macrotracker.ui.components.roundedKcal
@@ -128,6 +129,7 @@ fun MealDetailRouteScreen(
         onRemovePortion = viewModel::remove,
         onAddFoodItem = onAddFoodItem,
         onSave = viewModel::save,
+        onDelete = viewModel::deleteTemplate,
     )
 }
 
@@ -144,6 +146,7 @@ fun MealDetailScreen(
     onRemovePortion: (Long) -> Unit,
     onAddFoodItem: () -> Unit,
     onSave: () -> Unit,
+    onDelete: () -> Unit = {},
 ) {
     var editingPortion by remember { mutableStateOf<Portion?>(null) }
     var showUnsavedDialog by remember { mutableStateOf(false) }
@@ -176,6 +179,15 @@ fun MealDetailScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                actions = {
+                    if (state.isTemplate && !state.isLoading) {
+                        DeleteAction(
+                            title = stringResource(R.string.dialog_delete_template_title),
+                            text = stringResource(R.string.dialog_delete_template_text),
+                            onDelete = onDelete,
                         )
                     }
                 },

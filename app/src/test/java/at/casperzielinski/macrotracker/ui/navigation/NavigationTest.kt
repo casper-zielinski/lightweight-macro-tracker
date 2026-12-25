@@ -1,5 +1,7 @@
 package at.casperzielinski.macrotracker.ui.navigation
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -8,13 +10,22 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import at.casperzielinski.macrotracker.MacroTrackerApp
+import at.casperzielinski.macrotracker.data.fake.SampleData
+import at.casperzielinski.macrotracker.domain.Meal
+import at.casperzielinski.macrotracker.domain.Portion
 import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
@@ -117,5 +128,71 @@ class NavigationTest {
         composeRule.mainClock.advanceTimeBy(1_000)
 
         composeRule.onAllNodesWithText("Log Food").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun doubleTapOnAddInPickerAddsTheFoodOnce() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        val templateId = runBlocking {
+            val oats = SampleData.oats.copy(id = container.foods.saveFood(SampleData.oats.copy(id = 0)))
+            container.foods.saveFood(SampleData.egg.copy(id = 0))
+            container.meals.saveTemplate(
+                Meal(name = "Breakfast", portions = listOf(Portion(food = oats, grams = 80.0)), isTemplate = true),
+            )
+        }
+        val target = MealDetailTarget.Template(templateId)
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, MealDetailRoute(target)))
+            }
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Add missing food items").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Add missing food items").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithContentDescription("Add Egg").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.mainClock.autoAdvance = false
+        val add = composeRule.onNodeWithContentDescription("Add Egg")
+        val click = checkNotNull(add.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        composeRule.runOnUiThread { click() }
+        repeat(5) {
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        composeRule.runOnUiThread { click() }
+        composeRule.mainClock.autoAdvance = true
+
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithContentDescription("Swap Egg").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Swap Egg").assertCountEquals(1)
+    }
+
+    @Test
+    fun deletingAFoodAsksFirstAndGoesBack() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        val foodId = runBlocking { container.foods.saveFood(SampleData.oats.copy(id = 0)) }
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, EditFoodRoute(foodId)))
+            }
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithContentDescription("Delete").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        assertTrue(runBlocking { container.foods.getFood(foodId) } != null)
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("calories consumed").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertNull(runBlocking { container.foods.getFood(foodId) })
     }
 }

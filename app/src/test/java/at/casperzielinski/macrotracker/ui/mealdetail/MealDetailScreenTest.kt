@@ -212,4 +212,45 @@ class MealDetailScreenTest {
         composeRule.onNodeWithContentDescription("Swap with Egg").performClick()
         assertEquals("Egg", pickedName)
     }
+
+    @Test
+    fun deletingATemplateAsksFirst() {
+        var deletes = 0
+        setDeletableScreen(breakfastState.copy(isTemplate = true)) { deletes++ }
+
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertEquals(0, deletes)
+
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        assertEquals(1, deletes)
+    }
+
+    @Test
+    fun aLoggedMealHasNoDeleteButton() {
+        setDeletableScreen(breakfastState) {}
+
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+    }
+
+    private fun setDeletableScreen(state: MealDetailUiState, onDelete: () -> Unit) {
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MealDetailScreen(
+                    state = state,
+                    onBack = {},
+                    onRename = {},
+                    onSetGrams = { _, _ -> },
+                    onSetServings = { _, _ -> },
+                    onEditFood = {},
+                    onSwapPortion = {},
+                    onRemovePortion = {},
+                    onAddFoodItem = {},
+                    onSave = {},
+                    onDelete = onDelete,
+                )
+            }
+        }
+    }
 }

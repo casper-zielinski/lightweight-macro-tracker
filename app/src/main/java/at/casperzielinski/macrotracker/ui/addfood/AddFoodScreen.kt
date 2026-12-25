@@ -104,6 +104,7 @@ fun AddFoodRouteScreen(
     onBack: () -> Unit,
     onLogged: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
+    onEditFood: (Long) -> Unit = {},
 ) {
     val context = LocalContext.current
     val addFoodViewModel = viewModel<AddFoodViewModel>(
@@ -118,6 +119,7 @@ fun AddFoodRouteScreen(
         onBack = onBack,
         onLogged = onLogged,
         onOpenTemplate = onOpenTemplate,
+        onEditFood = onEditFood,
     )
 }
 
@@ -128,6 +130,7 @@ internal fun AddFoodRouteContent(
     onBack: () -> Unit,
     onLogged: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
+    onEditFood: (Long) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val state by addFoodViewModel.state.collectAsStateWithLifecycle()
@@ -171,6 +174,7 @@ internal fun AddFoodRouteContent(
         onSetMealName = addFoodViewModel::setMealName,
         onQuickSave = addFoodViewModel::quickSave,
         onOpenTemplate = onOpenTemplate,
+        onEditFood = onEditFood,
         onCreateNameChange = createFoodViewModel::setName,
         onCreateReferenceGramsChange = createFoodViewModel::setReferenceGrams,
         onCreateKcalChange = createFoodViewModel::setKcal,
@@ -198,6 +202,7 @@ fun AddFoodScreen(
     onSetMealName: (String) -> Unit,
     onQuickSave: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
+    onEditFood: (Long) -> Unit = {},
     onCreateNameChange: (String) -> Unit,
     onCreateReferenceGramsChange: (String) -> Unit,
     onCreateKcalChange: (String) -> Unit,
@@ -317,6 +322,10 @@ fun AddFoodScreen(
         AdjustEntryAmountDialog(
             item = item,
             onDismiss = { editingEntryItem = null },
+            onEditFood = { foodId ->
+                editingEntryItem = null
+                onEditFood(foodId)
+            },
             onAddToMeal = { adjusted ->
                 editingEntryItem = null
                 onAddToMeal(adjusted)
@@ -900,6 +909,7 @@ private fun MyMealsList(
 private fun AdjustEntryAmountDialog(
     item: Item,
     onDismiss: () -> Unit,
+    onEditFood: (Long) -> Unit,
     onAddToMeal: (Item) -> Unit,
     onQuickLog: (Item) -> Unit,
 ) {
@@ -922,11 +932,24 @@ private fun AdjustEntryAmountDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = item.displayTitle(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.displayTitle(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (item is Portion) {
+                    IconButton(onClick = { onEditFood(item.food.id) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.action_edit_food_item, item.food.name),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
