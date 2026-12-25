@@ -164,4 +164,87 @@ class AddFoodScreenTest {
         composeRule.onNodeWithText("Quick Save").performClick()
         assertTrue(quickSaved)
     }
+
+    @Test
+    fun myMealsTabShowsTemplatesWithPlusButtonsAndOpensTemplateDetail() {
+        val breakfast = SampleData.breakfast
+        val templateEntry = AddFoodEntry("template:${breakfast.id}", breakfast)
+        var addedItem: Item? = null
+        var loggedItem: Item? = null
+        var openedTemplateId: Long? = null
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(
+                        date = today,
+                        myMeals = listOf(templateEntry),
+                    ),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.MyMeals,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = { addedItem = it },
+                    onQuickLog = { loggedItem = it },
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = { openedTemplateId = it },
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Breakfast").assertIsDisplayed()
+        composeRule.onNodeWithText("Oats, Egg").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Add Breakfast to meal").performClick()
+        assertEquals(breakfast, addedItem)
+
+        composeRule.onNodeWithContentDescription("Log Breakfast now").performClick()
+        assertEquals(breakfast, loggedItem)
+
+        composeRule.onNodeWithText("Breakfast").performClick()
+        assertEquals(breakfast.id, openedTemplateId)
+    }
+
+    @Test
+    fun myMealsTabShowsEmptyStateWhenNoTemplatesExist() {
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(date = today, myMeals = emptyList()),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.MyMeals,
+                    onSelectTab = {},
+                    onBack = {},
+                    onQueryChange = {},
+                    onAddToMeal = {},
+                    onQuickLog = {},
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = {},
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("No saved meals yet").assertIsDisplayed()
+    }
 }
