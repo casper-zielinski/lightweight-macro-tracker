@@ -1,6 +1,8 @@
 package at.casperzielinski.macrotracker.ui.createfood
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -18,7 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
+@Serializable
 data class CreateFoodUiState(
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
@@ -59,10 +64,11 @@ data class CreateFoodUiState(
 class CreateFoodViewModel(
     private val foodId: Long?,
     private val foodRepository: FoodRepository,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        CreateFoodUiState(isEditMode = foodId != null, isLoading = foodId != null),
+        restoreInput() ?: CreateFoodUiState(isEditMode = foodId != null, isLoading = foodId != null),
     )
     val state: StateFlow<CreateFoodUiState> = _state.asStateFlow()
 
@@ -73,7 +79,7 @@ class CreateFoodViewModel(
     val missing: Flow<Unit> = missingEvents.receiveAsFlow()
 
     init {
-        if (foodId != null) {
+        if (foodId != null && _state.value.isLoading) {
             viewModelScope.launch {
                 val food = foodRepository.getFood(foodId)
                 if (food == null) {
@@ -95,17 +101,26 @@ class CreateFoodViewModel(
         }
     }
 
-    fun setName(value: String) = _state.update { it.copy(name = value) }
+    fun setName(value: String) = updateInput { it.copy(name = value) }
 
-    fun setReferenceGrams(value: String) = _state.update { it.copy(referenceGrams = value) }
+    fun setReferenceGrams(value: String) = updateInput { it.copy(referenceGrams = value) }
 
-    fun setKcal(value: String) = _state.update { it.copy(kcal = value) }
+    fun setKcal(value: String) = updateInput { it.copy(kcal = value) }
 
-    fun setProtein(value: String) = _state.update { it.copy(proteinG = value) }
+    fun setProtein(value: String) = updateInput { it.copy(proteinG = value) }
 
-    fun setCarbs(value: String) = _state.update { it.copy(carbsG = value) }
+    fun setCarbs(value: String) = updateInput { it.copy(carbsG = value) }
 
-    fun setFat(value: String) = _state.update { it.copy(fatG = value) }
+    fun setFat(value: String) = updateInput { it.copy(fatG = value) }
+
+    /** Eingaben überleben, wenn Android die App im Hintergrund beendet. */
+    private fun updateInput(change: (CreateFoodUiState) -> CreateFoodUiState) {
+        _state.update(change)
+        savedState[INPUT] = Json.encodeToString(_state.value)
+    }
+
+    private fun restoreInput(): CreateFoodUiState? =
+        savedState.get<String>(INPUT)?.let { Json.decodeFromString<CreateFoodUiState>(it) }
 
     fun save() {
         val current = _state.value
@@ -136,6 +151,7 @@ class CreateFoodViewModel(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val savedId = foodRepository.saveFood(food)
+            savedState.remove<String>(INPUT)
             if (foodId == null) {
                 _state.value = CreateFoodUiState()
             } else {
@@ -146,8 +162,10 @@ class CreateFoodViewModel(
     }
 
     companion object {
+        private const val INPUT = "input"
+
         fun factory(container: AppContainer, foodId: Long? = null) = viewModelFactory {
-            initializer { CreateFoodViewModel(foodId, container.foods) }
+            initializer { CreateFoodViewModel(foodId, container.foods, createSavedStateHandle()) }
         }
     }
 }
