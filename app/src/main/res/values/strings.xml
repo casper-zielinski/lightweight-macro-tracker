@@ -21,4 +21,19 @@
     <string name="macro_protein">Protein</string>
     <string name="macro_carbs">Carbs</string>
     <string name="macro_fat">Fat</string>
+
+    <string name="title_create_food">Create Food</string>
+    <string name="title_edit_food">Edit Food</string>
+    <string name="label_food_name">Food name</string>
+    <string name="placeholder_food_name">e.g. Oats</string>
+    <string name="label_reference_grams">Reference</string>
+    <string name="label_calories">Calories</string>
+    <string name="section_macros_per_reference">Macros per reference amount</string>
+    <string name="unit_grams">g</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="action_create_food">Create Food</string>
+    <string name="action_save_changes">Save Changes</string>
+    <string name="error_food_name_required">Name is required</string>
+    <string name="error_positive_number">Must be greater than 0</string>
+    <string name="error_non_negative_number">Must be 0 or higher</string>
 </resources>
