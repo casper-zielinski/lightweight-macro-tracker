@@ -81,6 +81,9 @@
     <string name="dialog_meal_name_hint">Named meals are also saved in My Meals for quick reuse.</string>
     <string name="label_meal_name">Meal name</string>
     <string name="placeholder_meal_name">e.g. Post-workout</string>
+    <string name="dialog_discard_meal_title">Discard your meal?</string>
+    <string name="dialog_discard_meal_text">The items in your meal have not been logged yet.</string>
+    <string name="action_discard">Discard</string>
     <string name="message_food_created">Food created</string>
     <string name="message_logged">Logged</string>
     <string name="my_meals_empty_title">No saved meals yet</string>
