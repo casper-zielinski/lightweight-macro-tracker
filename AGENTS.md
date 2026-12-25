@@ -22,14 +22,16 @@ Ein Modul `app`, Package `at.casperzielinski.macrotracker`, minSdk 26.
 - Tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`
 
-## Workflow (direkt auf main, keine PRs)
+## Workflow
+Git-Ablauf und Commit-Format stehen verbindlich in `docs/COMMIT_FLOW.md`:
+ein Branch pro Issue, `git merge --no-ff` nach `main`, push. Kein Rebase, kein Squash, keine PRs.
+
 1. Nimm dein nächstes Issue laut `docs/PLAN.md`, Abschnitt 6.
-2. Kleine Commits (`feat:`, `fix:`, `test:`, `docs:`). Der letzte enthält `Closes #<nr>`.
-3. Vor jedem Push: `git pull --rebase`, Build und Tests grün. Nie force-pushen.
-4. Nach dem Push: Kommentar im Issue mit Commit-Hashes und was zu prüfen ist.
-5. Vor dem nächsten Issue: offene Commits des anderen Agents reviewen und im Issue
+2. Committe, merge und pushe jeden Task. Die Merge-Message enthält `Closes #<nr>`.
+3. Nach dem Push: Kommentar im Issue mit Commit-Hashes und was zu prüfen ist.
+4. Vor dem nächsten Issue: neue Commits des anderen Agents reviewen und im Issue
    `Review: OK` oder die Findings kommentieren. Der Autor behebt seine Findings zuerst.
-6. Nur im eigenen Bereich ändern. Braucht es etwas im fremden Bereich, kommentiere das im Issue.
+5. Nur im eigenen Bereich ändern. Braucht es etwas im fremden Bereich, kommentiere das im Issue.
 
 ## Definition of Done
 Baut, Tests und Lint grün, am Gerät oder Emulator ausprobiert, Akzeptanzkriterien erfüllt, gepusht.

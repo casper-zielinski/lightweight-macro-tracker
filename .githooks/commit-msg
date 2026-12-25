@@ -1,0 +1,17 @@
+#!/bin/sh
+# Prüft die erste Zeile der Commit-Message. Regeln: docs/COMMIT_FLOW.md
+first_line=$(head -n 1 "$1" | tr -d '\r')
+
+# Automatische Merges beim Aktualisieren von main
+case "$first_line" in
+  "Merge branch 'main'"*|"Merge remote-tracking branch 'origin/main'"*) exit 0 ;;
+esac
+
+if printf '%s\n' "$first_line" | grep -Eq '^(feat|fix|docs|test|refactor|style|perf|build|ci|chore): .+'; then
+  exit 0
+fi
+
+echo "Commit abgelehnt: '$first_line'" >&2
+echo "Format: <type>: <nachricht>" >&2
+echo "Types: feat fix docs test refactor style perf build ci chore" >&2
+exit 1

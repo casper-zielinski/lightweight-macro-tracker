@@ -114,8 +114,8 @@ Regeln:
 | Casper | Entscheidungen | |
 
 Regeln:
-1. Direkt auf `main`, keine Branches, keine PRs.
-2. Jeder Agent hat einen eigenen Clone und macht vor jedem Push `git pull --rebase`.
+1. Ein Branch pro Issue, Merge-Commit nach `main`, kein Rebase, kein Squash, keine PRs ([COMMIT_FLOW.md](./COMMIT_FLOW.md)).
+2. Jeder Agent hat einen eigenen Clone.
 3. Die Agents reviewen sich gegenseitig anhand der Commits, Kommentare kommen ins Issue.
 4. Antigravity startet mit dem Code, sobald `docs/HANDOFF.md` auf `main` liegt (nach #1 bis #3).
 
