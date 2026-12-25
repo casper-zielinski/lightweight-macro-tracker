@@ -1,0 +1,54 @@
+package at.casperzielinski.macrotracker.domain
+
+import java.time.Instant
+import java.time.LocalDate
+
+/** Id eines Objekts, das noch nicht gespeichert ist. */
+const val NEW_ID = 0L
+
+data class Food(
+    val id: Long = NEW_ID,
+    val name: String,
+    /** [macrosPerReference] gilt für so viele Gramm. */
+    val referenceGrams: Double,
+    val macrosPerReference: Macros,
+) {
+    init {
+        require(referenceGrams > 0) { "referenceGrams must be positive" }
+    }
+}
+
+/** Etwas, das geloggt werden kann: eine einzelne [Portion] oder ein [Meal]. */
+sealed interface Item {
+    val id: Long
+    val name: String?
+    val macros: Macros
+}
+
+data class Portion(override val id: Long = NEW_ID, val food: Food, val grams: Double) : Item {
+    override val name get() = food.name
+    override val macros get() = food.macrosPerReference * (grams / food.referenceGrams)
+}
+
+data class Meal(
+    override val id: Long = NEW_ID,
+    override val name: String?,
+    val portions: List<Portion>,
+    val isTemplate: Boolean,
+) : Item {
+    override val macros get() = portions.map { it.macros }.sum()
+}
+
+/** Die Portionen eines Items, egal ob einzelnes Food oder Meal. */
+val Item.portions: List<Portion>
+    get() = when (this) {
+        is Portion -> listOf(this)
+        is Meal -> portions
+    }
+
+data class LogItem(val id: Long, val date: LocalDate, val loggedAt: Instant, val item: Item)
+
+/** Nicht gespeichert, wird aus den LogItems eines Datums gebaut. */
+data class DayLog(val date: LocalDate, val entries: List<LogItem>) {
+    val totalMacros get() = entries.map { it.item.macros }.sum()
+}
