@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -138,6 +139,19 @@ class AddFoodViewModelTest {
         assertEquals(70.0, (loggedItems().single() as Portion).grams, 0.0)
         assertTrue(repository.observeDay(today).first().entries.isEmpty())
         assertEquals(1, events.size)
+    }
+
+    @Test
+    fun doubleTapLogsOnce() = test {
+        val oats = save("Oats")
+        val viewModel = viewModel()
+
+        repeat(2) { viewModel.log(Portion(food = oats, grams = 70.0)) }
+        assertEquals(1, loggedItems().size)
+
+        advanceTimeBy(1_001)
+        viewModel.log(Portion(food = oats, grams = 70.0))
+        assertEquals(2, loggedItems().size)
     }
 
     // Your Meal
