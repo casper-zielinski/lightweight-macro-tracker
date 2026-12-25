@@ -1,0 +1,14 @@
+package at.casperzielinski.macrotracker.ui.navigation
+
+import androidx.navigation3.runtime.NavKey
+import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object HomeRoute : NavKey
+
+@Serializable
+data class AddFoodRoute(val epochDay: Long) : NavKey
+
+@Serializable
+data class MealDetailRoute(val target: MealDetailTarget) : NavKey
