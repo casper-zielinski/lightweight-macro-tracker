@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.ui.addfood
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -208,6 +209,10 @@ fun AddFoodScreen(
     var editingEntryItem by remember { mutableStateOf<Item?>(null) }
     var editingYourMealPortion by remember { mutableStateOf<Portion?>(null) }
     var showMealNameDialog by remember { mutableStateOf(false) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    val hasYourMeal = state.yourMeal.portions.isNotEmpty()
+
+    BackHandler(enabled = hasYourMeal) { showDiscardDialog = true }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -216,7 +221,7 @@ fun AddFoodScreen(
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.title_add_food)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (hasYourMeal) showDiscardDialog = true else onBack() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.action_back),
@@ -231,7 +236,7 @@ fun AddFoodScreen(
             )
         },
         bottomBar = {
-            if (state.yourMeal.portions.isNotEmpty()) {
+            if (hasYourMeal) {
                 YourMealBar(
                     yourMeal = state.yourMeal,
                     onEditName = { showMealNameDialog = true },
@@ -341,6 +346,16 @@ fun AddFoodScreen(
             onConfirm = { newName ->
                 showMealNameDialog = false
                 onSetMealName(newName)
+            },
+        )
+    }
+
+    if (showDiscardDialog) {
+        DiscardYourMealDialog(
+            onDismiss = { showDiscardDialog = false },
+            onConfirm = {
+                showDiscardDialog = false
+                onBack()
             },
         )
     }
@@ -1075,6 +1090,28 @@ private fun MealNameDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }) {
                 Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DiscardYourMealDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_discard_meal_title)) },
+        text = { Text(stringResource(R.string.dialog_discard_meal_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.action_discard))
             }
         },
         dismissButton = {

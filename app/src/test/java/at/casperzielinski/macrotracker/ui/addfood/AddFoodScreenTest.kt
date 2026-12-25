@@ -1,5 +1,7 @@
 package at.casperzielinski.macrotracker.ui.addfood
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -340,5 +342,78 @@ class AddFoodScreenTest {
         composeRule.waitForIdle()
 
         assertTrue(closed)
+    }
+
+    @Test
+    fun backArrowAsksBeforeDiscardingYourMeal() {
+        var backs = 0
+        setScreenWithBack(YourMeal(portions = listOf(SampleData.breakfast.portions.first()))) { backs++ }
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Discard your meal?").assertIsDisplayed()
+        assertEquals(0, backs)
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Discard your meal?").assertDoesNotExist()
+        assertEquals(0, backs)
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Discard").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun systemBackAsksBeforeDiscardingYourMeal() {
+        var backs = 0
+        val dispatcher = setScreenWithBack(YourMeal(portions = listOf(SampleData.breakfast.portions.first()))) { backs++ }
+
+        composeRule.runOnUiThread { dispatcher().onBackPressed() }
+
+        composeRule.onNodeWithText("Discard your meal?").assertIsDisplayed()
+        assertEquals(0, backs)
+    }
+
+    @Test
+    fun backClosesImmediatelyWhenYourMealIsEmpty() {
+        var backs = 0
+        val dispatcher = setScreenWithBack(YourMeal()) { backs++ }
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        assertEquals(1, backs)
+        composeRule.onNodeWithText("Discard your meal?").assertDoesNotExist()
+        assertFalse(composeRule.runOnUiThread { dispatcher().hasEnabledCallbacks() })
+    }
+
+    private fun setScreenWithBack(yourMeal: YourMeal, onBack: () -> Unit): () -> OnBackPressedDispatcher {
+        lateinit var dispatcher: OnBackPressedDispatcher
+        composeRule.setContent {
+            dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            MacroTrackerTheme {
+                AddFoodScreen(
+                    state = AddFoodUiState(date = today, yourMeal = yourMeal),
+                    createFoodState = CreateFoodUiState(),
+                    selectedTab = AddFoodTab.Home,
+                    onSelectTab = {},
+                    onBack = onBack,
+                    onQueryChange = {},
+                    onAddToMeal = {},
+                    onQuickLog = {},
+                    onRemoveFromMeal = {},
+                    onSetYourMealGrams = { _, _ -> },
+                    onSetMealName = {},
+                    onQuickSave = {},
+                    onOpenTemplate = {},
+                    onCreateNameChange = {},
+                    onCreateReferenceGramsChange = {},
+                    onCreateKcalChange = {},
+                    onCreateProteinChange = {},
+                    onCreateCarbsChange = {},
+                    onCreateFatChange = {},
+                    onCreateFoodSave = {},
+                )
+            }
+        }
+        return { dispatcher }
     }
 }
