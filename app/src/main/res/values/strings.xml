@@ -108,7 +108,6 @@
     <string name="dialog_unsaved_title">Unsaved changes</string>
     <string name="dialog_unsaved_message">Do you want to save your changes before leaving?</string>
     <string name="action_save">Save</string>
-    <string name="action_discard">Discard</string>
     <string name="action_swap">Swap</string>
     <string name="action_add">Add</string>
     <string name="action_pick_swap">Swap with %1$s</string>
