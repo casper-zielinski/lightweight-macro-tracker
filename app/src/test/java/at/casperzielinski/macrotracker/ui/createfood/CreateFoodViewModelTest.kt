@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.ui.createfood
 
+import androidx.lifecycle.SavedStateHandle
 import at.casperzielinski.macrotracker.MainDispatcherRule
 import at.casperzielinski.macrotracker.data.fake.FakeRepository
 import at.casperzielinski.macrotracker.domain.Food
@@ -126,6 +127,37 @@ class CreateFoodViewModelTest {
         assertEquals("Large Egg", updated.name)
         assertEquals(65.0, updated.referenceGrams, 1e-9)
         assertEquals(97.5, updated.macrosPerReference.kcal, 1e-9)
+    }
+
+    @Test
+    fun unsavedInputSurvivesProcessDeath() = runTest {
+        val savedState = SavedStateHandle()
+        CreateFoodViewModel(foodId = null, foodRepository = repository, savedState = savedState).run {
+            setName("Oats")
+            setKcal("37")
+        }
+
+        val restored = CreateFoodViewModel(foodId = null, foodRepository = repository, savedState = savedState)
+
+        assertEquals("Oats", restored.state.value.name)
+        assertEquals("37", restored.state.value.kcal)
+        restored.save()
+        assertEquals("Oats", repository.observeFoods().first().single().name)
+    }
+
+    @Test
+    fun unsavedEditSurvivesProcessDeath() = runTest {
+        val id = repository.saveFood(
+            Food(name = "Egg", referenceGrams = 60.0, macrosPerReference = Macros(90.0, 7.5, 0.6, 6.6)),
+        )
+        val savedState = SavedStateHandle()
+        CreateFoodViewModel(foodId = id, foodRepository = repository, savedState = savedState).setKcal("95")
+
+        val restored = CreateFoodViewModel(foodId = id, foodRepository = repository, savedState = savedState)
+
+        assertEquals("Egg", restored.state.value.name)
+        assertEquals("95", restored.state.value.kcal)
+        assertFalse(restored.state.value.isLoading)
     }
 
     @Test
