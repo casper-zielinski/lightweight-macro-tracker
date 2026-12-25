@@ -11,4 +11,14 @@
     <string name="backup_export_failed">Backup could not be saved</string>
     <string name="backup_imported">Backup restored</string>
     <string name="backup_invalid_file">This file is not a valid backup. Nothing was changed.</string>
+
+    <string name="title_home">Home</string>
+    <string name="title_add_food">Log Food</string>
+    <string name="title_meal_detail">Meal Details</string>
+    <string name="placeholder_home">Daily Macros</string>
+    <string name="action_add_food">Add food</string>
+    <string name="action_back">Back</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
 </resources>
