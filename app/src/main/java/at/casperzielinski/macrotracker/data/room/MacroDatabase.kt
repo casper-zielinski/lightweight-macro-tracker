@@ -13,6 +13,7 @@ abstract class MacroDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun mealDao(): MealDao
     abstract fun logDao(): LogDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         fun create(context: Context): MacroDatabase =

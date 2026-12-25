@@ -1,6 +1,8 @@
 package at.casperzielinski.macrotracker
 
 import android.content.Context
+import at.casperzielinski.macrotracker.backup.BackupRepository
+import at.casperzielinski.macrotracker.backup.RoomBackupRepository
 import at.casperzielinski.macrotracker.data.RoomFoodRepository
 import at.casperzielinski.macrotracker.data.RoomLogRepository
 import at.casperzielinski.macrotracker.data.RoomMealRepository
@@ -14,6 +16,7 @@ interface AppContainer {
     val foods: FoodRepository
     val meals: MealRepository
     val logs: LogRepository
+    val backup: BackupRepository
 }
 
 class RoomAppContainer(context: Context) : AppContainer {
@@ -21,6 +24,7 @@ class RoomAppContainer(context: Context) : AppContainer {
     override val foods = RoomFoodRepository(database)
     override val meals = RoomMealRepository(database)
     override val logs = RoomLogRepository(database)
+    override val backup = RoomBackupRepository(database)
 }
 
 val Context.appContainer: AppContainer

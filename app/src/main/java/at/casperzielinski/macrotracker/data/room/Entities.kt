@@ -6,7 +6,9 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "foods")
 data class FoodEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
@@ -19,6 +21,7 @@ data class FoodEntity(
     val isHidden: Boolean,
 )
 
+@Serializable
 @Entity(tableName = "logs", indices = [Index("epochDay"), Index("loggedAtMillis")])
 data class LogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
@@ -27,6 +30,7 @@ data class LogEntity(
 )
 
 /** Ohne [logId] ist das Meal eine Vorlage, sonst die Kopie in diesem Log. */
+@Serializable
 @Entity(
     tableName = "meals",
     foreignKeys = [ForeignKey(LogEntity::class, ["id"], ["logId"], onDelete = ForeignKey.CASCADE)],
@@ -39,6 +43,7 @@ data class MealEntity(
 )
 
 /** Gehört entweder zu einem Meal ([mealId]) oder ist direkt geloggt ([logId]). */
+@Serializable
 @Entity(
     tableName = "portions",
     foreignKeys = [
