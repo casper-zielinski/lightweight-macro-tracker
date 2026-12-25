@@ -53,4 +53,34 @@
     <string name="action_delete">Delete</string>
     <string name="action_undo">Undo</string>
     <string name="message_entry_deleted">Entry removed</string>
+
+    <string name="placeholder_search_foods">Search foods and meals…</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_my_meals">My Meals</string>
+    <string name="tab_create">Create</string>
+    <string name="section_recents">Recents</string>
+    <string name="section_search_results">Results</string>
+    <string name="add_food_empty_title">No foods yet</string>
+    <string name="add_food_no_matches">No matching foods or meals</string>
+    <string name="cal_short_format">%1$d cal</string>
+    <string name="action_add_to_meal">Add %1$s to meal</string>
+    <string name="action_quick_log">Log %1$s now</string>
+    <string name="action_add_to_meal_short">Add to Meal</string>
+    <string name="action_log_now">Log Now</string>
+    <string name="your_meal_default_name">Your Meal</string>
+    <string name="action_name_meal">Name meal</string>
+    <string name="action_expand_your_meal">Show meal items</string>
+    <string name="action_collapse_your_meal">Hide meal items</string>
+    <string name="action_remove_portion">Remove %1$s</string>
+    <string name="action_quick_save">Quick Save</string>
+    <string name="label_amount_grams">Amount</string>
+    <string name="label_servings_multiplier">Servings</string>
+    <string name="unit_multiplier">x</string>
+    <string name="dialog_meal_name_title">Name this meal</string>
+    <string name="dialog_meal_name_hint">Named meals are also saved in My Meals for quick reuse.</string>
+    <string name="label_meal_name">Meal name</string>
+    <string name="placeholder_meal_name">e.g. Post-workout</string>
+    <string name="message_food_created">Food created</string>
+    <string name="my_meals_count_hint">%1$d saved meals</string>
 </resources>
