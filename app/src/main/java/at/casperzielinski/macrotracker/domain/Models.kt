@@ -27,7 +27,9 @@ sealed interface Item {
 
 data class Portion(override val id: Long = NEW_ID, val food: Food, val grams: Double) : Item {
     override val name get() = food.name
-    override val macros get() = food.macrosPerReference * (grams / food.referenceGrams)
+    /** Menge als Vielfaches der Referenzmenge. */
+    val servings get() = grams / food.referenceGrams
+    override val macros get() = food.macrosPerReference * servings
 }
 
 data class Meal(
