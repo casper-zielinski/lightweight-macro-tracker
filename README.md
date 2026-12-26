@@ -3,7 +3,19 @@
 Eine schlanke Android-App, mit der ich Foods und Meals schnell logge und pro Tag kcal, Protein, Carbs und Fett sehe.
 Offline, kein Account, keine Werbung, kein Tracking.
 
-> **Status:** In Planung. Implementiert ist noch nichts, die Aufgaben stehen in den [Issues](https://github.com/casper-zielinski/lightweight-macro-tracker/issues).
+## Download
+
+**[macro-tracker.apk herunterladen](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk)** (Android 8.0 oder neuer)
+
+1. Den Link am Handy öffnen und die Datei herunterladen.
+2. Die APK antippen und die Installation aus dieser Quelle erlauben, wenn Android danach fragt.
+
+Gut zu wissen:
+
+- Es ist ein Debug-Build zum Ausprobieren, nicht aus dem Play Store.
+- Beim ersten Start sind ein paar Beispiel-Foods und Meals angelegt.
+- Jede neue APK ist anders signiert. Ein Update geht deshalb nur nach dem Deinstallieren, dabei gehen die geloggten Daten verloren.
+
 
 ## Was V1 kann
 

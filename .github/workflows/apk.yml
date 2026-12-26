@@ -1,0 +1,39 @@
+name: APK
+
+# Baut die App und legt sie als macro-tracker.apk ins Root von main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+
+jobs:
+  apk:
+    name: APK bauen und committen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew assembleDebug
+      - name: APK committen
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk macro-tracker.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add macro-tracker.apk
+          git commit -m "build: update apk"
+          git pull --no-rebase --no-edit
+          git push
