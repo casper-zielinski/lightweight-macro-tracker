@@ -49,6 +49,8 @@ data class MealDetailUiState(
     val portions: List<Portion> = emptyList(),
     val hasChanges: Boolean = false,
     val isLoading: Boolean = false,
+    /** Vielfaches des Meals, so wie es geöffnet wurde. */
+    val servings: Double = 1.0,
 ) {
     val macros: Macros get() = portions.map { it.macros }.sum()
 
@@ -65,7 +67,7 @@ class MealDetailViewModel(
 ) : ViewModel() {
 
     @Serializable
-    private data class Edit(val original: MealDraft, val draft: MealDraft)
+    private data class Edit(val original: MealDraft, val draft: MealDraft, val servings: Double = 1.0)
 
     private val edit = savedState.getStateFlow<String?>(EDIT, null)
     private val closedEvents = Channel<Unit>(Channel.BUFFERED)
@@ -75,12 +77,13 @@ class MealDetailViewModel(
     val closed: Flow<Unit> = closedEvents.receiveAsFlow()
 
     val state: StateFlow<MealDetailUiState> = combine(observeAllFoods(), edit) { foods, edit ->
-        val (original, draft) = edit?.decode() ?: return@combine loading()
+        val (original, draft, servings) = edit?.decode() ?: return@combine loading()
         MealDetailUiState(
             isTemplate = isTemplate,
             name = draft.name,
             portions = draft.resolve(foods),
             hasChanges = !draft.hasSameContentAs(original),
+            servings = servings,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), loading())
 
@@ -95,6 +98,14 @@ class MealDetailViewModel(
     fun setServings(portionId: Long, servings: Double) {
         val food = state.value.portions.find { it.id == portionId }?.food ?: return
         setGrams(portionId, servings * food.referenceGrams)
+    }
+
+    /** Skaliert alle Portionen gemeinsam. */
+    fun setMealServings(servings: Double) {
+        val current = edit.value?.decode() ?: return
+        if (!(servings > 0 && servings.isFinite())) return
+        val draft = current.draft.scale(servings / current.servings)
+        savedState[EDIT] = Json.encodeToString(current.copy(draft = draft, servings = servings))
     }
 
     fun swap(portionId: Long, item: Item) = updateDraft { it.swap(portionId, item) }

@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.domain
 
+import kotlin.math.round
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,6 +20,12 @@ data class MealDraft(
     fun setGrams(portionId: Long, grams: Double): MealDraft {
         if (!(grams > 0 && grams.isFinite())) return this
         return copy(portions = portions.map { if (it.id == portionId) it.copy(grams = grams) else it })
+    }
+
+    /** Multipliziert alle Mengen. Gerundet, damit 1 → 0,1 → 1 wieder genau die alten Gramm ergibt. */
+    fun scale(factor: Double): MealDraft {
+        if (!(factor > 0 && factor.isFinite())) return this
+        return copy(portions = portions.map { it.copy(grams = round(it.grams * factor * PRECISION) / PRECISION) })
     }
 
     /** Ersetzt eine Portion. Ein Meal bringt alle seine Portionen mit. */
@@ -54,6 +61,8 @@ data class MealDraft(
         )
     }
 }
+
+private const val PRECISION = 1_000_000.0
 
 @Serializable
 data class DraftPortion(val id: Long, val foodId: Long, val grams: Double)
