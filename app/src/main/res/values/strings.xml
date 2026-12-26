@@ -116,4 +116,6 @@
     <string name="action_add">Add</string>
     <string name="action_pick_swap">Swap with %1$s</string>
     <string name="action_pick_add">Add %1$s</string>
+
+    <string name="widget_description">Today\'s calories, protein, carbs and fat with quick add.</string>
 </resources>

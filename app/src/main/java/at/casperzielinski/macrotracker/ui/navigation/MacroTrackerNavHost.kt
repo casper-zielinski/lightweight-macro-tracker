@@ -1,6 +1,7 @@
 package at.casperzielinski.macrotracker.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,9 +25,22 @@ import java.time.LocalDate
 @Composable
 fun MacroTrackerNavHost(
     initialBackStack: List<NavKey> = listOf(HomeRoute),
+    openAddFoodSignal: Int = 0,
 ) {
     val backStack = rememberNavBackStack(*initialBackStack.toTypedArray())
     var pendingPick by remember { mutableStateOf<PendingMealPick?>(null) }
+
+    LaunchedEffect(openAddFoodSignal) {
+        if (openAddFoodSignal > 0) {
+            val route = AddFoodRoute(LocalDate.now().toEpochDay())
+            while (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+            if (backStack.lastOrNull() != route) {
+                backStack.add(route)
+            }
+        }
+    }
 
     fun goBack(from: NavKey) {
         if (backStack.size > 1 && backStack.lastOrNull() == from) {

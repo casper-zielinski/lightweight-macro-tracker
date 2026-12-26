@@ -195,4 +195,17 @@ class NavigationTest {
         }
         assertNull(runBlocking { container.foods.getFood(foodId) })
     }
+
+    @Test
+    fun widgetAddFoodSignalOpensLogFoodOverHome() {
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(openAddFoodSignal = 1)
+            }
+        }
+
+        composeRule.onAllNodesWithText("Log Food").onFirst().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
+    }
 }
