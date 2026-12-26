@@ -119,4 +119,7 @@
     <string name="action_pick_add">Add %1$s</string>
 
     <string name="widget_description">Today\'s calories, protein, carbs and fat with quick add.</string>
+    <string name="label_meal_servings">Meal servings</string>
+    <string name="action_decrease_servings">Decrease meal servings</string>
+    <string name="action_increase_servings">Increase meal servings</string>
 </resources>

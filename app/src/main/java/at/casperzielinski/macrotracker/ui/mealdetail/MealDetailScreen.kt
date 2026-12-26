@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,14 +55,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,7 +76,10 @@ import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.data.fake.SampleData
 import at.casperzielinski.macrotracker.domain.Item
+import at.casperzielinski.macrotracker.domain.MIN_SERVINGS_STEP
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.nextServings
+import at.casperzielinski.macrotracker.domain.previousServings
 import at.casperzielinski.macrotracker.ui.components.DeleteAction
 import at.casperzielinski.macrotracker.ui.components.MacroBadgesRow
 import at.casperzielinski.macrotracker.ui.components.formatDisplayGrams
@@ -124,6 +133,7 @@ fun MealDetailRouteScreen(
         onRename = viewModel::rename,
         onSetGrams = viewModel::setGrams,
         onSetServings = viewModel::setServings,
+        onSetMealServings = viewModel::setMealServings,
         onEditFood = onEditFood,
         onSwapPortion = onSwapPortion,
         onRemovePortion = viewModel::remove,
@@ -147,8 +157,10 @@ fun MealDetailScreen(
     onAddFoodItem: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit = {},
+    onSetMealServings: (Double) -> Unit = {},
 ) {
     var editingPortion by remember { mutableStateOf<Portion?>(null) }
+    var editingServings by remember { mutableStateOf(false) }
     var showUnsavedDialog by remember { mutableStateOf(false) }
 
     fun handleBackAttempt() {
@@ -294,6 +306,16 @@ fun MealDetailScreen(
                 }
             }
 
+            if (state.portions.isNotEmpty()) {
+                item(key = "meal_servings") {
+                    MealServingsStepper(
+                        servings = state.servings,
+                        onChange = onSetMealServings,
+                        onEdit = { editingServings = true },
+                    )
+                }
+            }
+
             item(key = "add_missing_food") {
                 OutlinedButton(
                     onClick = onAddFoodItem,
@@ -333,6 +355,17 @@ fun MealDetailScreen(
             onConfirmServings = { servings ->
                 editingPortion = null
                 onSetServings(portion.id, servings)
+            },
+        )
+    }
+
+    if (editingServings) {
+        MealServingsDialog(
+            servings = state.servings,
+            onDismiss = { editingServings = false },
+            onConfirm = {
+                editingServings = false
+                onSetMealServings(it)
             },
         )
     }
@@ -418,6 +451,100 @@ private fun MealSummaryHeaderCard(
         }
     }
 }
+
+@Composable
+private fun MealServingsStepper(
+    servings: Double,
+    onChange: (Double) -> Unit,
+    onEdit: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.label_meal_servings),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalIconButton(
+                onClick = { onChange(previousServings(servings)) },
+                enabled = servings > MIN_SERVINGS_STEP,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_remove),
+                    contentDescription = stringResource(R.string.action_decrease_servings),
+                )
+            }
+            TextButton(onClick = onEdit, modifier = Modifier.widthIn(min = 72.dp)) {
+                Text(formatMealServings(servings), style = MaterialTheme.typography.titleMedium)
+            }
+            FilledTonalIconButton(onClick = { onChange(nextServings(servings)) }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.action_increase_servings),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealServingsDialog(
+    servings: Double,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    // Ganz markiert, damit Tippen den alten Wert ersetzt.
+    var value by remember {
+        val text = formatMealServings(servings)
+        mutableStateOf(TextFieldValue(text, TextRange(0, text.length)))
+    }
+    val parsed = parseDecimal(value.text)?.takeIf { it > 0.0 }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.label_meal_servings)) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                isError = parsed == null,
+                supportingText = if (parsed == null) {
+                    { Text(stringResource(R.string.error_positive_number)) }
+                } else {
+                    null
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { parsed?.let(onConfirm) }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = parsed != null, onClick = { parsed?.let(onConfirm) }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
+}
+
+private fun formatMealServings(servings: Double): String =
+    BigDecimal.valueOf(servings).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
 @Composable
 private fun MealPortionCard(

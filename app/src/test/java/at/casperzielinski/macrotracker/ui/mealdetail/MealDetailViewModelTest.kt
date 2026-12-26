@@ -71,6 +71,21 @@ class MealDetailViewModelTest {
     }
 
     @Test
+    fun mealServingsScaleAllPortionsAndCanBeUndone() = runTest {
+        val viewModel = logViewModel()
+        val state = viewModel.observe(this)
+
+        viewModel.setMealServings(2.0)
+        assertEquals(listOf(100.0, 120.0), state().portions.map { it.grams })
+        assertTrue(state().hasChanges)
+
+        viewModel.setMealServings(0.1)
+        viewModel.setMealServings(1.0)
+        assertEquals(listOf(50.0, 60.0), state().portions.map { it.grams })
+        assertFalse(state().hasChanges)
+    }
+
+    @Test
     fun savingALogChangesOnlyThatDay() = runTest {
         repository.log(yesterday, template)
         val viewModel = logViewModel()

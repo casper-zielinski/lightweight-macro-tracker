@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import at.casperzielinski.macrotracker.data.fake.SampleData
 import at.casperzielinski.macrotracker.ui.addfood.AddFoodEntry
@@ -81,6 +82,40 @@ class MealDetailScreenTest {
 
         composeRule.onNodeWithText("Save meal").performClick()
         assertTrue(saved)
+    }
+
+    @Test
+    fun mealServingsCanBeSteppedAndTyped() {
+        var servings: Double? = null
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MealDetailScreen(
+                    state = breakfastState,
+                    onBack = {},
+                    onRename = {},
+                    onSetGrams = { _, _ -> },
+                    onSetServings = { _, _ -> },
+                    onEditFood = {},
+                    onSwapPortion = {},
+                    onRemovePortion = {},
+                    onAddFoodItem = {},
+                    onSave = {},
+                    onSetMealServings = { servings = it },
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Meal servings"))
+        composeRule.onNodeWithContentDescription("Increase meal servings").performClick()
+        assertEquals(2.0, servings!!, 1e-9)
+        composeRule.onNodeWithContentDescription("Decrease meal servings").performClick()
+        assertEquals(0.5, servings!!, 1e-9)
+
+        composeRule.onNodeWithText("1").performClick()
+        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("1,5")
+        composeRule.onNodeWithText("OK").performClick()
+        assertEquals(1.5, servings!!, 1e-9)
     }
 
     @Test
