@@ -33,12 +33,9 @@ fun MacroTrackerNavHost(
     LaunchedEffect(openAddFoodSignal) {
         if (openAddFoodSignal > 0) {
             val route = AddFoodRoute(LocalDate.now().toEpochDay())
-            while (backStack.size > 1) {
-                backStack.removeLastOrNull()
-            }
-            if (backStack.lastOrNull() != route) {
-                backStack.add(route)
-            }
+            // Offene Screens bleiben darunter liegen, sonst gingen ungespeicherte Änderungen verloren.
+            backStack.remove(route)
+            backStack.add(route)
         }
     }
 
