@@ -12,6 +12,8 @@ Prioritäten: schnelles Eintragen (< 5 s, ca. 3 Taps) und genaue Werte (alles wi
 
 **Drin:** Foods anlegen, Meals bauen und benennen, Recents, Tagesübersicht mit Wochenleiste (auch Vorausplanen), Meal bearbeiten (Menge, Food editieren, Swap, hinzufügen), Homescreen-Widget.
 
+Beim ersten Start legt die App einmalig häufig gegessene Foods und My Meals an (`data/seed/`, Werte sind Richtwerte und änderbar).
+
 **Später:** Online-Suche, Barcode, Ballaststoffe/Zucker/Salz, KI (Foto/Text), Erinnerungen, Health Connect, Export/Backup.
 
 **Nie:** Statistiken, Tagesziele, Gewicht, Wasser, Social.

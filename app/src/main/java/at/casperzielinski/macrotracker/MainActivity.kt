@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import at.casperzielinski.macrotracker.data.seed.importStarterDataOnce
 import at.casperzielinski.macrotracker.ui.navigation.AddFoodRoute
 import at.casperzielinski.macrotracker.ui.navigation.HomeRoute
 import at.casperzielinski.macrotracker.ui.navigation.MacroTrackerNavHost
@@ -41,6 +42,8 @@ class MainActivity : ComponentActivity() {
         } else {
             listOf(HomeRoute)
         }
+
+        lifecycleScope.launch { importStarterDataOnce(applicationContext) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
