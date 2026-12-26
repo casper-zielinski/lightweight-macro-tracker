@@ -7,16 +7,16 @@ import android.content.Intent
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import at.casperzielinski.macrotracker.appContainer
+import at.casperzielinski.macrotracker.domain.DayLog
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 
 object MacroWidgetUpdater {
 
@@ -30,29 +30,30 @@ object MacroWidgetUpdater {
         }
     }
 
+    /** Today's log. Switches to the new day at midnight. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeToday(
+        context: Context,
+        clock: Clock = Clock.systemDefaultZone(),
+    ): Flow<DayLog> = flow {
+        while (true) {
+            emit(LocalDate.now(clock))
+            delay((nextMidnightMillis(clock) - clock.millis()).coerceAtLeast(1_000L))
+        }
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { today -> context.appContainer.logs.observeDay(today) }
+
     /**
      * Observes today's totals while the app is open and refreshes the widget whenever
      * logs, foods, or backups change today's macros, or when the calendar day rolls over.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun observeTodayAndUpdate(
         context: Context,
         clock: Clock = Clock.systemDefaultZone(),
-    ) = supervisorScope {
-        val todayFlow = MutableStateFlow(LocalDate.now(clock))
-
-        launch {
-            while (true) {
-                val waitMillis = (nextMidnightMillis(clock) - clock.millis()).coerceAtLeast(1_000L)
-                delay(waitMillis)
-                todayFlow.value = LocalDate.now(clock)
-            }
-        }
-
-        todayFlow
-            .flatMapLatest { today ->
-                context.appContainer.logs.observeDay(today).map { today to it.totalMacros }
-            }
+    ) {
+        observeToday(context, clock)
+            .map { it.date to it.totalMacros }
             .distinctUntilChanged()
             .collect {
                 runCatching { updateAll(context) }

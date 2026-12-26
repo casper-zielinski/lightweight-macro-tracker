@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +40,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import at.casperzielinski.macrotracker.MainActivity
 import at.casperzielinski.macrotracker.R
-import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.ui.theme.AccentCoral
 import at.casperzielinski.macrotracker.ui.theme.CarbsColor
@@ -47,7 +48,6 @@ import at.casperzielinski.macrotracker.ui.theme.ProteinColor
 import at.casperzielinski.macrotracker.ui.theme.SurfaceCard
 import at.casperzielinski.macrotracker.ui.theme.TextPrimary
 import at.casperzielinski.macrotracker.ui.theme.TextSecondary
-import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
@@ -72,14 +72,13 @@ class MacroWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val todayMacros = runCatching {
-            context.appContainer.logs.observeDay(LocalDate.now()).first().totalMacros
-        }.getOrDefault(Macros.ZERO)
-
-        val uiState = MacroWidgetUiState.fromMacros(todayMacros)
+        // Bei laufender Session ruft Glance provideGlance nicht erneut auf, daher innen beobachten.
+        val today = MacroWidgetUpdater.observeToday(context)
+        val initial = today.first()
 
         provideContent {
-            MacroWidgetContent(state = uiState)
+            val log by today.collectAsState(initial)
+            MacroWidgetContent(state = MacroWidgetUiState.fromMacros(log.totalMacros))
         }
     }
 
