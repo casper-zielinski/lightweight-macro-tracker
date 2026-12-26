@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -271,7 +272,7 @@ class AddFoodScreenTest {
             logRepository = repository,
             savedState = SavedStateHandle(),
         )
-        val createFoodViewModel = CreateFoodViewModel(foodId = null, foodRepository = repository)
+        val createFoodViewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
         val snackbarHostState = SnackbarHostState()
         val shownMessages = mutableListOf<String>()
         var closed = false
@@ -323,7 +324,7 @@ class AddFoodScreenTest {
             logRepository = repository,
             savedState = SavedStateHandle(),
         )
-        val createFoodViewModel = CreateFoodViewModel(foodId = null, foodRepository = repository)
+        val createFoodViewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
         var closed = false
 
         composeRule.setContent {
@@ -342,6 +343,44 @@ class AddFoodScreenTest {
         composeRule.waitForIdle()
 
         assertTrue(closed)
+    }
+
+    @Test
+    fun createdMealIsLoggedAndClosesScreen() {
+        val repository = FakeRepository()
+        val addFoodViewModel = AddFoodViewModel(
+            date = today,
+            foodRepository = repository,
+            mealRepository = repository,
+            logRepository = repository,
+            savedState = SavedStateHandle(),
+        )
+        val createFoodViewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
+        var closed = false
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                AddFoodRouteContent(
+                    addFoodViewModel = addFoodViewModel,
+                    createFoodViewModel = createFoodViewModel,
+                    onBack = {},
+                    onLogged = { closed = true },
+                    onOpenTemplate = {},
+                )
+            }
+        }
+
+        composeRule.runOnUiThread {
+            createFoodViewModel.setName("Lasagne")
+            createFoodViewModel.setKcal("500")
+        }
+        composeRule.onNodeWithText("Create").performClick()
+        composeRule.onNodeWithText("Create Meal").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(closed)
+        assertEquals(1, runBlocking { repository.observeDay(today).first().entries.size })
+        assertEquals(1, runBlocking { repository.observeTemplates().first().size })
     }
 
     @Test

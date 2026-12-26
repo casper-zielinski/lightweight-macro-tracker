@@ -9,8 +9,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import at.casperzielinski.macrotracker.AppContainer
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.FoodRepository
+import at.casperzielinski.macrotracker.domain.Item
 import at.casperzielinski.macrotracker.domain.Macros
+import at.casperzielinski.macrotracker.domain.Meal
+import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.NEW_ID
+import at.casperzielinski.macrotracker.domain.Portion
 import java.math.BigDecimal
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +68,7 @@ data class CreateFoodUiState(
 class CreateFoodViewModel(
     private val foodId: Long?,
     private val foodRepository: FoodRepository,
+    private val mealRepository: MealRepository,
     private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
@@ -74,6 +79,11 @@ class CreateFoodViewModel(
 
     private val savedEvents = Channel<Long>(Channel.BUFFERED)
     val saved: Flow<Long> = savedEvents.receiveAsFlow()
+
+    private val createdEvents = Channel<Item>(Channel.BUFFERED)
+
+    /** Neu Angelegtes in der Referenzmenge, damit es gleich geloggt werden kann. Nicht beim Bearbeiten. */
+    val created: Flow<Item> = createdEvents.receiveAsFlow()
 
     private val missingEvents = Channel<Unit>(Channel.BUFFERED)
     val missing: Flow<Unit> = missingEvents.receiveAsFlow()
@@ -122,7 +132,13 @@ class CreateFoodViewModel(
     private fun restoreInput(): CreateFoodUiState? =
         savedState.get<String>(INPUT)?.let { Json.decodeFromString<CreateFoodUiState>(it) }
 
-    fun save() {
+    /** Speichert das Food. */
+    fun save() = save(asMeal = false)
+
+    /** Legt das Food an und zusätzlich eine gleichnamige Vorlage in My Meals. */
+    fun saveAsMeal() = save(asMeal = true)
+
+    private fun save(asMeal: Boolean) {
         val current = _state.value
         if (current.isSaving || current.isLoading) return
         if (!current.isValid) {
@@ -157,8 +173,16 @@ class CreateFoodViewModel(
             } else {
                 _state.update { it.copy(isSaving = false, showValidationErrors = false) }
             }
-            savedEvents.send(savedId)
+            if (foodId == null) createdEvents.send(createdItem(food.copy(id = savedId), asMeal))
+            savedEvents.trySend(savedId)
         }
+    }
+
+    private suspend fun createdItem(food: Food, asMeal: Boolean): Item {
+        val portion = Portion(food = food, grams = food.referenceGrams)
+        if (!asMeal) return portion
+        val meal = Meal(name = food.name, portions = listOf(portion), isTemplate = true)
+        return meal.copy(id = mealRepository.saveTemplate(meal))
     }
 
     /** Löscht das bearbeitete Food und meldet [missing]. Schon geloggte Einträge bleiben erhalten. */
@@ -174,7 +198,7 @@ class CreateFoodViewModel(
         private const val INPUT = "input"
 
         fun factory(container: AppContainer, foodId: Long? = null) = viewModelFactory {
-            initializer { CreateFoodViewModel(foodId, container.foods, createSavedStateHandle()) }
+            initializer { CreateFoodViewModel(foodId, container.foods, container.meals, createSavedStateHandle()) }
         }
     }
 }
