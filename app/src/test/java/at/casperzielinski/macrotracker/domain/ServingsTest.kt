@@ -17,6 +17,14 @@ class ServingsTest {
     }
 
     @Test
+    fun gramsStepBy25AndStayPositive() {
+        assertEquals(105.0, nextGrams(80.0), 1e-9)
+        assertEquals(55.0, previousGrams(80.0), 1e-9)
+        assertEquals(25.0, previousGrams(25.0), 1e-9)
+        assertEquals(5.0, previousGrams(30.0), 1e-9)
+    }
+
+    @Test
     fun manualValuesMoveToTheNextStep() {
         assertEquals(0.5, nextServings(0.3), 1e-9)
         assertEquals(0.25, previousServings(0.3), 1e-9)

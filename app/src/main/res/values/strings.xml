@@ -122,4 +122,6 @@
     <string name="label_meal_servings">Meal servings</string>
     <string name="action_decrease_servings">Decrease meal servings</string>
     <string name="action_increase_servings">Increase meal servings</string>
+    <string name="action_decrease_amount">Decrease amount</string>
+    <string name="action_increase_amount">Increase amount</string>
 </resources>

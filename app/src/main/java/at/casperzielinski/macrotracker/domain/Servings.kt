@@ -14,3 +14,10 @@ fun previousServings(servings: Double): Double = when {
     servings > 1 -> 1.0
     else -> SMALL_STEPS.lastOrNull { it < servings } ?: servings
 }
+
+const val GRAM_STEP = 25.0
+
+fun nextGrams(grams: Double): Double = grams + GRAM_STEP
+
+/** Unter [GRAM_STEP] geht es nicht weiter runter, kleinere Mengen werden getippt. */
+fun previousGrams(grams: Double): Double = if (grams > GRAM_STEP) grams - GRAM_STEP else grams
