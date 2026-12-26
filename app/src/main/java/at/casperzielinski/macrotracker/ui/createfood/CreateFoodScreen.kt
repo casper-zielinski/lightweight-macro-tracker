@@ -25,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -140,6 +142,8 @@ fun CreateFoodForm(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    /** Zeigt beim Anlegen zusätzlich "Create Meal". Beide Buttons loggen dann gleich. */
+    onSaveAsMeal: (() -> Unit)? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -287,6 +291,29 @@ fun CreateFoodForm(
                     if (state.isEditMode) R.string.action_save_changes else R.string.action_create_food,
                 ),
                 style = MaterialTheme.typography.titleMedium,
+            )
+        }
+
+        if (onSaveAsMeal != null && !state.isEditMode) {
+            OutlinedButton(
+                onClick = onSaveAsMeal,
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_create_meal),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                text = stringResource(R.string.hint_create_logs),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

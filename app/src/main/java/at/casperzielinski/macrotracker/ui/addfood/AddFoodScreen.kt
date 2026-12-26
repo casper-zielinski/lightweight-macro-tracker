@@ -136,7 +136,6 @@ internal fun AddFoodRouteContent(
     val state by addFoodViewModel.state.collectAsStateWithLifecycle()
     val createFoodState by createFoodViewModel.state.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(AddFoodTab.Home) }
-    val foodCreatedMessage = stringResource(R.string.message_food_created)
     val loggedMessage = stringResource(R.string.message_logged)
 
     LaunchedEffect(addFoodViewModel) {
@@ -153,9 +152,10 @@ internal fun AddFoodRouteContent(
         }
     }
     LaunchedEffect(createFoodViewModel) {
-        createFoodViewModel.saved.collect {
+        createFoodViewModel.created.collect { item ->
             selectedTab = AddFoodTab.Home
-            snackbarHostState.showSnackbar(foodCreatedMessage)
+            // Loggen wie mit dem grünen Plus: schließt den Screen, solange "Your Meal" leer ist.
+            addFoodViewModel.log(item)
         }
     }
 
@@ -182,6 +182,7 @@ internal fun AddFoodRouteContent(
         onCreateCarbsChange = createFoodViewModel::setCarbs,
         onCreateFatChange = createFoodViewModel::setFat,
         onCreateFoodSave = createFoodViewModel::save,
+        onCreateMealSave = createFoodViewModel::saveAsMeal,
     )
 }
 
@@ -210,6 +211,7 @@ fun AddFoodScreen(
     onCreateCarbsChange: (String) -> Unit,
     onCreateFatChange: (String) -> Unit,
     onCreateFoodSave: () -> Unit,
+    onCreateMealSave: () -> Unit = {},
 ) {
     var editingEntryItem by remember { mutableStateOf<Item?>(null) }
     var editingYourMealPortion by remember { mutableStateOf<Portion?>(null) }
@@ -304,6 +306,7 @@ fun AddFoodScreen(
                     onCarbsChange = onCreateCarbsChange,
                     onFatChange = onCreateFatChange,
                     onSave = onCreateFoodSave,
+                    onSaveAsMeal = onCreateMealSave,
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,

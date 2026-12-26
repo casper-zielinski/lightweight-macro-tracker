@@ -5,6 +5,8 @@ import at.casperzielinski.macrotracker.MainDispatcherRule
 import at.casperzielinski.macrotracker.data.fake.FakeRepository
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.Macros
+import at.casperzielinski.macrotracker.domain.Meal
+import at.casperzielinski.macrotracker.domain.Portion
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -36,7 +38,7 @@ class CreateFoodViewModelTest {
 
     @Test
     fun createsNewFoodWithCommaAndDotDecimals() = runTest {
-        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
         val savedIds = mutableListOf<Long>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.saved.collect { savedIds += it } }
 
@@ -59,8 +61,36 @@ class CreateFoodViewModelTest {
     }
 
     @Test
+    fun createFoodEmitsPortionWithReferenceAmountAndNoTemplate() = runTest {
+        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
+        viewModel.setName("Oats")
+        viewModel.setKcal("370")
+        viewModel.save()
+
+        val item = viewModel.created.first() as Portion
+        assertEquals("Oats", item.name)
+        assertEquals(100.0, item.grams, 1e-9)
+        assertTrue(repository.observeTemplates().first().isEmpty())
+    }
+
+    @Test
+    fun createMealSavesFoodAndTemplate() = runTest {
+        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
+        viewModel.setName("Lasagne")
+        viewModel.setReferenceGrams("350")
+        viewModel.setKcal("500")
+        viewModel.saveAsMeal()
+
+        val item = viewModel.created.first() as Meal
+        assertEquals(listOf(item.id), repository.observeTemplates().first().map { it.id })
+        assertEquals("Lasagne", item.name)
+        assertEquals(500.0, item.macros.kcal, 1e-9)
+        assertEquals("Lasagne", repository.observeFoods().first().single().name)
+    }
+
+    @Test
     fun emptyOptionalMacrosDefaultToZero() = runTest {
-        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
         viewModel.setName("Sugar")
         viewModel.setReferenceGrams("100")
         viewModel.setKcal("400")
@@ -73,7 +103,7 @@ class CreateFoodViewModelTest {
 
     @Test
     fun invalidInputsShowErrorsAndDoNotSave() = runTest {
-        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository)
         viewModel.setName("   ")
         viewModel.setReferenceGrams("0")
         viewModel.setKcal("-5")
@@ -103,7 +133,7 @@ class CreateFoodViewModelTest {
                 macrosPerReference = Macros(90.0, 7.5, 0.6, 6.6),
             ),
         )
-        val viewModel = CreateFoodViewModel(foodId = id, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = id, foodRepository = repository, mealRepository = repository)
         val savedIds = mutableListOf<Long>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.saved.collect { savedIds += it } }
 
@@ -132,12 +162,12 @@ class CreateFoodViewModelTest {
     @Test
     fun unsavedInputSurvivesProcessDeath() = runTest {
         val savedState = SavedStateHandle()
-        CreateFoodViewModel(foodId = null, foodRepository = repository, savedState = savedState).run {
+        CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository, savedState = savedState).run {
             setName("Oats")
             setKcal("37")
         }
 
-        val restored = CreateFoodViewModel(foodId = null, foodRepository = repository, savedState = savedState)
+        val restored = CreateFoodViewModel(foodId = null, foodRepository = repository, mealRepository = repository, savedState = savedState)
 
         assertEquals("Oats", restored.state.value.name)
         assertEquals("37", restored.state.value.kcal)
@@ -151,9 +181,9 @@ class CreateFoodViewModelTest {
             Food(name = "Egg", referenceGrams = 60.0, macrosPerReference = Macros(90.0, 7.5, 0.6, 6.6)),
         )
         val savedState = SavedStateHandle()
-        CreateFoodViewModel(foodId = id, foodRepository = repository, savedState = savedState).setKcal("95")
+        CreateFoodViewModel(foodId = id, foodRepository = repository, mealRepository = repository, savedState = savedState).setKcal("95")
 
-        val restored = CreateFoodViewModel(foodId = id, foodRepository = repository, savedState = savedState)
+        val restored = CreateFoodViewModel(foodId = id, foodRepository = repository, mealRepository = repository, savedState = savedState)
 
         assertEquals("Egg", restored.state.value.name)
         assertEquals("95", restored.state.value.kcal)
@@ -165,7 +195,7 @@ class CreateFoodViewModelTest {
         val id = repository.saveFood(
             Food(name = "Egg", referenceGrams = 60.0, macrosPerReference = Macros(90.0, 7.5, 0.6, 6.6)),
         )
-        val viewModel = CreateFoodViewModel(foodId = id, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = id, foodRepository = repository, mealRepository = repository)
         val missing = mutableListOf<Unit>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.missing.collect { missing += it } }
 
@@ -177,7 +207,7 @@ class CreateFoodViewModelTest {
 
     @Test
     fun missingFoodEmitsMissingEvent() = runTest {
-        val viewModel = CreateFoodViewModel(foodId = 999L, foodRepository = repository)
+        val viewModel = CreateFoodViewModel(foodId = 999L, foodRepository = repository, mealRepository = repository)
         val missing = mutableListOf<Unit>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.missing.collect { missing += it } }
 
