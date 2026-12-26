@@ -102,7 +102,7 @@ Regeln:
 
 **Meal-Detail:** alle Foods mit kcal und Macros. Menge ändern (Default Gramm, alternativ Portionen), Food editieren, Swap, Food hinzufügen, Save. Zurück mit offenen Änderungen: Dialog Speichern / Verwerfen / Abbrechen.
 
-**Create:** Name, Referenzmenge in g, kcal, Protein, Carbs, Fett.
+**Create:** Name, Referenzmenge in g, kcal, Protein, Carbs, Fett. "Create Food" oder "Create Meal" (Food plus gleichnamige Vorlage); beides loggt sofort die Referenzmenge.
 
 **Widget:** heutige kcal, Protein, Carbs, Fett und ein Plus-Button.
 
