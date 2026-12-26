@@ -6,6 +6,7 @@ local.properties
 build/
 captures/
 *.apk
+!/macro-tracker.apk
 *.aab
 *.jks
 *.keystore
