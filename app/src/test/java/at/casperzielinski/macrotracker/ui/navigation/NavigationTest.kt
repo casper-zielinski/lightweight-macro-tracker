@@ -1,5 +1,8 @@
 package at.casperzielinski.macrotracker.ui.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -207,5 +210,33 @@ class NavigationTest {
         composeRule.onAllNodesWithText("Log Food").onFirst().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("calories consumed").assertIsDisplayed()
+    }
+
+    @Test
+    fun widgetAddFoodSignalKeepsYourMealOfAnotherDay() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        runBlocking { container.foods.saveFood(SampleData.egg.copy(id = 0)) }
+        var signal by mutableIntStateOf(0)
+        val tomorrow = AddFoodRoute(LocalDate.now().plusDays(1).toEpochDay())
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(
+                    initialBackStack = listOf(HomeRoute, tomorrow),
+                    openAddFoodSignal = signal,
+                )
+            }
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithContentDescription("Add Egg to meal").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Add Egg to meal").performClick()
+        composeRule.onNodeWithText("Quick Save").assertIsDisplayed()
+
+        composeRule.runOnIdle { signal++ }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Quick Save").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Quick Save").assertIsDisplayed()
     }
 }
