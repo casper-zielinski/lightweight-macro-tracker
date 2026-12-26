@@ -119,6 +119,41 @@ class MealDetailScreenTest {
     }
 
     @Test
+    fun amountDialogStepsGramsBy25AndServingsLikeTheMeal() {
+        var grams: Double? = null
+        var servings: Double? = null
+
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MealDetailScreen(
+                    state = breakfastState,
+                    onBack = {},
+                    onRename = {},
+                    onSetGrams = { _, g -> grams = g },
+                    onSetServings = { _, s -> servings = s },
+                    onEditFood = {},
+                    onSwapPortion = {},
+                    onRemovePortion = {},
+                    onAddFoodItem = {},
+                    onSave = {},
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Oats"))
+        composeRule.onNodeWithText("Oats").performClick()
+        composeRule.onNodeWithContentDescription("Increase amount").performClick()
+        composeRule.onNodeWithText("OK").performClick()
+        assertEquals(105.0, grams!!, 1e-9)
+
+        composeRule.onNodeWithText("Oats").performClick()
+        composeRule.onAllNodesWithText("Servings").onFirst().performClick()
+        composeRule.onNodeWithContentDescription("Decrease amount").performClick()
+        composeRule.onNodeWithText("OK").performClick()
+        assertEquals(0.5, servings!!, 1e-9)
+    }
+
+    @Test
     fun amountDialogSupportsGramsAndServings() {
         var updatedGrams: Pair<Long, Double>? = null
         var updatedServings: Pair<Long, Double>? = null

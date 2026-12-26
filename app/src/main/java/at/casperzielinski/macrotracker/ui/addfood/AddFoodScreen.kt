@@ -78,6 +78,7 @@ import at.casperzielinski.macrotracker.data.fake.SampleData
 import at.casperzielinski.macrotracker.domain.Item
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.ui.components.AmountStepper
 import at.casperzielinski.macrotracker.ui.components.MacroBadgesRow
 import at.casperzielinski.macrotracker.ui.components.displaySubtitle
 import at.casperzielinski.macrotracker.ui.components.displayTitle
@@ -956,34 +957,40 @@ private fun AdjustEntryAmountDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = {
-                        Text(
-                            stringResource(
-                                if (isPortion) R.string.label_amount_grams else R.string.label_servings_multiplier,
-                            ),
-                        )
-                    },
-                    suffix = {
-                        Text(
-                            stringResource(if (isPortion) R.string.unit_grams else R.string.unit_multiplier),
-                        )
-                    },
-                    isError = parsedValue == null,
-                    supportingText = if (parsedValue == null) {
-                        { Text(stringResource(R.string.error_positive_number)) }
-                    } else {
-                        null
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                AmountStepper(
+                    text = text,
+                    onTextChange = { text = it },
+                    isServings = !isPortion,
+                ) { fieldModifier ->
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (isPortion) R.string.label_amount_grams else R.string.label_servings_multiplier,
+                                ),
+                            )
+                        },
+                        suffix = {
+                            Text(
+                                stringResource(if (isPortion) R.string.unit_grams else R.string.unit_multiplier),
+                            )
+                        },
+                        isError = parsedValue == null,
+                        supportingText = if (parsedValue == null) {
+                            { Text(stringResource(R.string.error_positive_number)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = fieldModifier,
+                    )
+                }
                 val previewMacros = adjustedItem?.macros ?: item.macros
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1042,27 +1049,33 @@ private fun AdjustYourMealPortionDialog(
         onDismissRequest = onDismiss,
         title = { Text(portion.food.name) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(stringResource(R.string.label_amount_grams)) },
-                suffix = { Text(stringResource(R.string.unit_grams)) },
-                isError = parsedGrams == null,
-                supportingText = if (parsedGrams == null) {
-                    { Text(stringResource(R.string.error_positive_number)) }
-                } else {
-                    null
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { parsedGrams?.let(onConfirm) },
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            AmountStepper(
+                text = text,
+                onTextChange = { text = it },
+                isServings = false,
+            ) { fieldModifier ->
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(stringResource(R.string.label_amount_grams)) },
+                    suffix = { Text(stringResource(R.string.unit_grams)) },
+                    isError = parsedGrams == null,
+                    supportingText = if (parsedGrams == null) {
+                        { Text(stringResource(R.string.error_positive_number)) }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { parsedGrams?.let(onConfirm) },
+                    ),
+                    modifier = fieldModifier,
+                )
+            }
         },
         confirmButton = {
             TextButton(
