@@ -113,10 +113,10 @@ class HomeScreenTest {
         val added = mutableListOf<String>()
         setSections(suggestions = listOf("Breakfast"), onAddSection = { added += it })
 
-        composeRule.onNodeWithText("Add section").performSemanticsAction(SemanticsActions.OnClick)
+        openAddSection()
         composeRule.onNode(hasSetTextAction()).performTextInput("Pre workout")
         composeRule.onNodeWithText("OK").performClick()
-        composeRule.onNodeWithText("Add section").performSemanticsAction(SemanticsActions.OnClick)
+        openAddSection()
         composeRule.onNodeWithText("Breakfast").performClick()
 
         assertEquals(listOf("Pre workout", "Breakfast"), added)
@@ -129,7 +129,7 @@ class HomeScreenTest {
         var clicks = 0
         setSections(sections = listOf(morning, evening), entries = listOf(egg), onEntryClick = { clicks++ }) { groups = it.toGroups() }
 
-        drag("Egg", to = "Morning")
+        drag("Egg", distance = 60f)
 
         assertEquals(listOf(DayGroup(null, emptyList()), DayGroup(1, listOf(17)), DayGroup(2, emptyList())), groups)
         assertEquals(0, clicks)
@@ -141,7 +141,7 @@ class HomeScreenTest {
         var groups: List<DayGroup>? = null
         setSections(sections = listOf(morning, evening), entries = listOf(egg.copy(sectionId = 2))) { groups = it.toGroups() }
 
-        drag("Evening", to = "Morning")
+        drag("Evening", distance = -60f)
 
         assertEquals(listOf(DayGroup(null, emptyList()), DayGroup(2, listOf(17)), DayGroup(1, emptyList())), groups)
     }
@@ -151,13 +151,18 @@ class HomeScreenTest {
     private val evening = Section(2, today, "Evening")
     private val egg = SampleData.logs(today).last()
 
-    private fun drag(from: String, to: String) {
+    private fun openAddSection() {
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Add section"))
+        composeRule.onNodeWithText("Add section").performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** Zieht nach einem langen Druck um [distance] Pixel (hier gleich dp) nach unten. */
+    private fun drag(from: String, distance: Float) {
         val start = composeRule.onNodeWithText(from).fetchSemanticsNode().boundsInRoot.center
-        val end = composeRule.onNodeWithText(to).fetchSemanticsNode().boundsInRoot.center
         composeRule.onRoot().performTouchInput {
             down(start)
             advanceEventTime(1_000)
-            repeat(20) { moveBy(Offset(0f, (end.y - start.y) / 20), delayMillis = 32) }
+            repeat(20) { moveBy(Offset(0f, distance / 20), delayMillis = 32) }
             repeat(5) { moveBy(Offset.Zero, delayMillis = 32) }
             up()
         }
