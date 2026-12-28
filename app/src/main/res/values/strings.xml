@@ -112,6 +112,7 @@
     <string name="serving_reference_hint">1 serving = %1$s</string>
     <string name="dialog_unsaved_title">Unsaved changes</string>
     <string name="dialog_unsaved_message">Do you want to save your changes before leaving?</string>
+    <string name="dialog_discard_changes_message">Your changes to this meal will be lost.</string>
     <string name="action_save">Save</string>
     <string name="action_swap">Swap</string>
     <string name="action_add">Add</string>

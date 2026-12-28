@@ -19,10 +19,13 @@ import at.casperzielinski.macrotracker.MacroTrackerApp
 import at.casperzielinski.macrotracker.data.fake.SampleData
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.portions
 import at.casperzielinski.macrotracker.ui.mealdetail.MealDetailTarget
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -174,6 +177,96 @@ class NavigationTest {
         }
         composeRule.waitForIdle()
         composeRule.onAllNodesWithContentDescription("Swap Egg").assertCountEquals(1)
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun mealFromRecentsShowsItsFoodsAndIsLoggedAsACopy() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        val today = LocalDate.of(2026, 12, 28)
+        val yesterday = today.minusDays(1)
+        logBreakfast(yesterday)
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, AddFoodRoute(today.toEpochDay())))
+            }
+        }
+        waitForText("Breakfast")
+        composeRule.onNodeWithText("Breakfast").performClick()
+
+        waitForText("Meal servings")
+        composeRule.onNodeWithContentDescription("Swap Oats").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Swap Egg").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Increase meal servings").performClick()
+        composeRule.onNodeWithText("Log Now").performClick()
+
+        waitForText("calories consumed")
+        val grams = { date: LocalDate ->
+            runBlocking { container.logs.observeDay(date).first() }.entries.single().item.portions.map { it.grams }
+        }
+        assertEquals(listOf(160.0, 120.0), grams(today))
+        assertEquals(listOf(80.0, 60.0), grams(yesterday))
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun mealFromRecentsCanBeAddedToYourMeal() {
+        val today = LocalDate.of(2026, 12, 28)
+        logBreakfast(today.minusDays(1))
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, AddFoodRoute(today.toEpochDay())))
+            }
+        }
+        waitForText("Breakfast")
+        composeRule.onNodeWithText("Breakfast").performClick()
+        waitForText("Meal servings")
+        composeRule.onNodeWithText("Add to Meal").performClick()
+
+        waitForText("Quick Save")
+        composeRule.onNodeWithText("Quick Save").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun mealInPickerShowsItsFoodsAndIsAddedToTheOpenMeal() {
+        val today = LocalDate.of(2026, 12, 28)
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        logBreakfast(today.minusDays(1))
+        val logId = runBlocking {
+            val rice = SampleData.rice.copy(id = container.foods.saveFood(SampleData.rice.copy(id = 0)))
+            container.logs.log(today, Portion(food = rice, grams = 100.0))
+        }
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, MealDetailRoute(MealDetailTarget.Log(logId))))
+            }
+        }
+        waitForText("Add missing food items")
+        composeRule.onNodeWithText("Add missing food items").performClick()
+        waitForText("Breakfast")
+        composeRule.onNodeWithText("Breakfast").performClick()
+        waitForText("Meal servings")
+        composeRule.onNodeWithContentDescription("Remove Egg").performClick()
+        composeRule.onNodeWithText("Add").performClick()
+
+        waitForText("Save meal")
+        composeRule.onNodeWithContentDescription("Swap Rice").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Swap Oats").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Swap Egg").assertDoesNotExist()
+    }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitForIdle()
+    }
+
+    private fun logBreakfast(date: LocalDate) = runBlocking {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        val oats = SampleData.oats.copy(id = container.foods.saveFood(SampleData.oats.copy(id = 0)))
+        val egg = SampleData.egg.copy(id = container.foods.saveFood(SampleData.egg.copy(id = 0)))
+        val portions = listOf(Portion(food = oats, grams = 80.0), Portion(food = egg, grams = 60.0))
+        container.logs.log(date, Meal(name = "Breakfast", portions = portions, isTemplate = false))
     }
 
     @Test

@@ -89,6 +89,7 @@ import at.casperzielinski.macrotracker.ui.createfood.CreateFoodUiState
 import at.casperzielinski.macrotracker.ui.createfood.CreateFoodViewModel
 import at.casperzielinski.macrotracker.ui.createfood.formatEditableNumber
 import at.casperzielinski.macrotracker.ui.createfood.parseDecimal
+import at.casperzielinski.macrotracker.ui.mealdetail.PickedEntry
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
 import kotlinx.coroutines.flow.collectLatest
@@ -106,6 +107,9 @@ fun AddFoodRouteScreen(
     onLogged: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
     onEditFood: (Long) -> Unit = {},
+    onOpenMeal: (Meal) -> Unit = {},
+    pendingEntry: PickedEntry? = null,
+    onConsumeEntry: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val addFoodViewModel = viewModel<AddFoodViewModel>(
@@ -114,6 +118,17 @@ fun AddFoodRouteScreen(
     val createFoodViewModel = viewModel<CreateFoodViewModel>(
         factory = CreateFoodViewModel.factory(context.appContainer, foodId = null),
     )
+    LaunchedEffect(pendingEntry) {
+        if (pendingEntry != null) {
+            if (pendingEntry.logNow) {
+                addFoodViewModel.log(pendingEntry.item)
+            } else {
+                addFoodViewModel.addToMeal(pendingEntry.item)
+            }
+            onConsumeEntry()
+        }
+    }
+
     AddFoodRouteContent(
         addFoodViewModel = addFoodViewModel,
         createFoodViewModel = createFoodViewModel,
@@ -121,6 +136,7 @@ fun AddFoodRouteScreen(
         onLogged = onLogged,
         onOpenTemplate = onOpenTemplate,
         onEditFood = onEditFood,
+        onOpenMeal = onOpenMeal,
     )
 }
 
@@ -132,6 +148,7 @@ internal fun AddFoodRouteContent(
     onLogged: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
     onEditFood: (Long) -> Unit = {},
+    onOpenMeal: (Meal) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val state by addFoodViewModel.state.collectAsStateWithLifecycle()
@@ -176,6 +193,7 @@ internal fun AddFoodRouteContent(
         onQuickSave = addFoodViewModel::quickSave,
         onOpenTemplate = onOpenTemplate,
         onEditFood = onEditFood,
+        onOpenMeal = onOpenMeal,
         onCreateNameChange = createFoodViewModel::setName,
         onCreateReferenceGramsChange = createFoodViewModel::setReferenceGrams,
         onCreateKcalChange = createFoodViewModel::setKcal,
@@ -205,6 +223,7 @@ fun AddFoodScreen(
     onQuickSave: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
     onEditFood: (Long) -> Unit = {},
+    onOpenMeal: (Meal) -> Unit = {},
     onCreateNameChange: (String) -> Unit,
     onCreateReferenceGramsChange: (String) -> Unit,
     onCreateKcalChange: (String) -> Unit,
@@ -214,7 +233,7 @@ fun AddFoodScreen(
     onCreateFoodSave: () -> Unit,
     onCreateMealSave: () -> Unit = {},
 ) {
-    var editingEntryItem by remember { mutableStateOf<Item?>(null) }
+    var editingEntryItem by remember { mutableStateOf<Portion?>(null) }
     var editingYourMealPortion by remember { mutableStateOf<Portion?>(null) }
     var showMealNameDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
@@ -282,7 +301,12 @@ fun AddFoodScreen(
                     isSearching = state.query.isNotBlank(),
                     isLoading = state.isLoading,
                     bottomPadding = innerPadding.calculateBottomPadding(),
-                    onEntryClick = { editingEntryItem = it.item },
+                    onEntryClick = { entry ->
+                        when (val item = entry.item) {
+                            is Portion -> editingEntryItem = item
+                            is Meal -> onOpenMeal(item)
+                        }
+                    },
                     onAddToMeal = { onAddToMeal(it.item) },
                     onQuickLog = { onQuickLog(it.item) },
                     onGoToCreate = { onSelectTab(AddFoodTab.Create) },
@@ -911,27 +935,20 @@ private fun MyMealsList(
 
 @Composable
 private fun AdjustEntryAmountDialog(
-    item: Item,
+    item: Portion,
     onDismiss: () -> Unit,
     onEditFood: (Long) -> Unit,
     onAddToMeal: (Item) -> Unit,
     onQuickLog: (Item) -> Unit,
 ) {
     val macroColors = MacroTrackerTheme.macroColors
-    val isPortion = item is Portion
     var text by remember(item) {
         mutableStateOf(
-            if (item is Portion) formatEditableNumber(item.grams) else "1",
+            formatEditableNumber(item.grams),
         )
     }
     val parsedValue = parseDecimal(text)?.takeIf { it > 0.0 }
-    val adjustedItem = remember(item, parsedValue) {
-        val value = parsedValue ?: return@remember null
-        when (item) {
-            is Portion -> item.copy(grams = value)
-            is Meal -> item.copy(portions = item.portions.map { it.copy(grams = it.grams * value) })
-        }
-    }
+    val adjustedItem = parsedValue?.let { item.copy(grams = it) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -943,15 +960,13 @@ private fun AdjustEntryAmountDialog(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (item is Portion) {
-                    IconButton(onClick = { onEditFood(item.food.id) }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit),
-                            contentDescription = stringResource(R.string.action_edit_food_item, item.food.name),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                IconButton(onClick = { onEditFood(item.food.id) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit),
+                        contentDescription = stringResource(R.string.action_edit_food_item, item.food.name),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         },
@@ -960,21 +975,19 @@ private fun AdjustEntryAmountDialog(
                 AmountStepper(
                     text = text,
                     onTextChange = { text = it },
-                    isServings = !isPortion,
+                    isServings = false,
                 ) { fieldModifier ->
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
                         label = {
                             Text(
-                                stringResource(
-                                    if (isPortion) R.string.label_amount_grams else R.string.label_servings_multiplier,
-                                ),
+                                stringResource(R.string.label_amount_grams),
                             )
                         },
                         suffix = {
                             Text(
-                                stringResource(if (isPortion) R.string.unit_grams else R.string.unit_multiplier),
+                                stringResource(R.string.unit_grams),
                             )
                         },
                         isError = parsedValue == null,
