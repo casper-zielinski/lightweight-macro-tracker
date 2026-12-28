@@ -31,7 +31,6 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxParallelForks = 2
-                it.setForkEvery(1)
                 // Voller Stacktrace im CI-Log, sonst steht dort nur der Name der Exception.
                 it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }
