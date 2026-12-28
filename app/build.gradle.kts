@@ -31,8 +31,6 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxParallelForks = 2
-                // Die Compose-Tests laufen mit Robolectric und sprengen den Standard-Heap von 512 MB.
-                it.maxHeapSize = "2g"
                 // Voller Stacktrace im CI-Log, sonst steht dort nur der Name der Exception.
                 it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }

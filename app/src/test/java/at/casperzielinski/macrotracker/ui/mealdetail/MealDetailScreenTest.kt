@@ -33,7 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "w400dp-h850dp")
+@Config(qualifiers = "w411dp-h891dp-420dpi")
 class MealDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
