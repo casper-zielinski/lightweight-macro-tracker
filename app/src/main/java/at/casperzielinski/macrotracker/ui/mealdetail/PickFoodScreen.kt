@@ -87,6 +87,7 @@ fun PickFoodRouteScreen(
     isSwap: Boolean,
     onBack: () -> Unit,
     onPick: (Item) -> Unit,
+    onOpenMeal: (Meal) -> Unit = {},
 ) {
     val context = LocalContext.current
     val viewModel = viewModel<AddFoodViewModel>(
@@ -100,6 +101,7 @@ fun PickFoodRouteScreen(
         onBack = onBack,
         onQueryChange = viewModel::setQuery,
         onPick = onPick,
+        onOpenMeal = onOpenMeal,
     )
 }
 
@@ -111,9 +113,10 @@ fun PickFoodScreen(
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
     onPick: (Item) -> Unit,
+    onOpenMeal: (Meal) -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(PickFoodTab.Home) }
-    var adjustingItem by remember { mutableStateOf<Item?>(null) }
+    var adjustingItem by remember { mutableStateOf<Portion?>(null) }
 
     val entries = when (selectedTab) {
         PickFoodTab.Home -> state.entries
@@ -268,7 +271,12 @@ fun PickFoodScreen(
                         PickFoodEntryCard(
                             entry = entry,
                             isSwap = isSwap,
-                            onCardClick = { adjustingItem = entry.item },
+                            onCardClick = {
+                                when (val item = entry.item) {
+                                    is Portion -> adjustingItem = item
+                                    is Meal -> onOpenMeal(item)
+                                }
+                            },
                             onActionClick = { onPick(entry.item) },
                         )
                     }
@@ -385,23 +393,16 @@ private fun PickFoodEntryCard(
 
 @Composable
 private fun PickAmountDialog(
-    item: Item,
+    item: Portion,
     isSwap: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Item) -> Unit,
 ) {
-    val isPortion = item is Portion
     var text by remember(item) {
-        mutableStateOf(if (item is Portion) formatEditableNumber(item.grams) else "1")
+        mutableStateOf(formatEditableNumber(item.grams))
     }
     val parsed = parseDecimal(text)?.takeIf { it > 0.0 }
-    val adjusted = remember(item, parsed) {
-        val value = parsed ?: return@remember null
-        when (item) {
-            is Portion -> item.copy(grams = value)
-            is Meal -> item.copy(portions = item.portions.map { it.copy(grams = it.grams * value) })
-        }
-    }
+    val adjusted = parsed?.let { item.copy(grams = it) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -417,21 +418,19 @@ private fun PickAmountDialog(
                 AmountStepper(
                     text = text,
                     onTextChange = { text = it },
-                    isServings = !isPortion,
+                    isServings = false,
                 ) { fieldModifier ->
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
                         label = {
                             Text(
-                                stringResource(
-                                    if (isPortion) R.string.label_amount_grams else R.string.label_servings_multiplier,
-                                ),
+                                stringResource(R.string.label_amount_grams),
                             )
                         },
                         suffix = {
                             Text(
-                                stringResource(if (isPortion) R.string.unit_grams else R.string.unit_multiplier),
+                                stringResource(R.string.unit_grams),
                             )
                         },
                         isError = parsed == null,

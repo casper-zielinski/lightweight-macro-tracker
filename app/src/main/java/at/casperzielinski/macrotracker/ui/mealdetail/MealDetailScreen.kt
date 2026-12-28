@@ -106,6 +106,7 @@ fun MealDetailRouteScreen(
     onEditFood: (Long) -> Unit,
     onSwapPortion: (Long) -> Unit,
     onAddFoodItem: () -> Unit,
+    onPicked: (PickedEntry) -> Unit = {},
 ) {
     val context = LocalContext.current
     val viewModel = viewModel<MealDetailViewModel>(
@@ -115,6 +116,9 @@ fun MealDetailRouteScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.closed.collect { onBack() }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.picked.collect { onPicked(it) }
     }
 
     LaunchedEffect(pendingPick) {
@@ -141,6 +145,7 @@ fun MealDetailRouteScreen(
         onAddFoodItem = onAddFoodItem,
         onSave = viewModel::save,
         onDelete = viewModel::deleteTemplate,
+        onPick = viewModel::pick,
     )
 }
 
@@ -159,6 +164,7 @@ fun MealDetailScreen(
     onSave: () -> Unit,
     onDelete: () -> Unit = {},
     onSetMealServings: (Double) -> Unit = {},
+    onPick: (logNow: Boolean) -> Unit = {},
 ) {
     var editingPortion by remember { mutableStateOf<Portion?>(null) }
     var editingServings by remember { mutableStateOf(false) }
@@ -224,22 +230,30 @@ fun MealDetailScreen(
                             .imePadding(),
                     ) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                        Button(
-                            onClick = onSave,
-                            enabled = state.canSave,
-                            shape = RoundedCornerShape(26.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                .height(52.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_save_meal),
-                                style = MaterialTheme.typography.titleMedium,
+                        if (state.entryPurpose == null) {
+                            Button(
+                                onClick = onSave,
+                                enabled = state.canSave,
+                                shape = RoundedCornerShape(26.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .height(52.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_save_meal),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                        } else {
+                            EntryActions(
+                                purpose = state.entryPurpose,
+                                enabled = state.canSave,
+                                onPick = onPick,
                             )
                         }
                     }
@@ -280,6 +294,16 @@ fun MealDetailScreen(
                 )
             }
 
+            if (state.portions.isNotEmpty()) {
+                item(key = "meal_servings") {
+                    MealServingsStepper(
+                        servings = state.servings,
+                        onChange = onSetMealServings,
+                        onEdit = { editingServings = true },
+                    )
+                }
+            }
+
             if (state.portions.isEmpty()) {
                 item(key = "empty_portions") {
                     Surface(
@@ -303,16 +327,6 @@ fun MealDetailScreen(
                         onEditFood = { onEditFood(portion.food.id) },
                         onSwap = { onSwapPortion(portion.id) },
                         onRemove = { onRemovePortion(portion.id) },
-                    )
-                }
-            }
-
-            if (state.portions.isNotEmpty()) {
-                item(key = "meal_servings") {
-                    MealServingsStepper(
-                        servings = state.servings,
-                        onChange = onSetMealServings,
-                        onEdit = { editingServings = true },
                     )
                 }
             }
@@ -374,9 +388,13 @@ fun MealDetailScreen(
     if (showUnsavedDialog) {
         UnsavedChangesDialog(
             canSave = state.canSave,
-            onSave = {
-                showUnsavedDialog = false
-                onSave()
+            onSave = if (state.entryPurpose == null) {
+                {
+                    showUnsavedDialog = false
+                    onSave()
+                }
+            } else {
+                null
             },
             onDiscard = {
                 showUnsavedDialog = false
@@ -384,6 +402,54 @@ fun MealDetailScreen(
             },
             onCancel = { showUnsavedDialog = false },
         )
+    }
+}
+
+/** Statt Save: ein neuer Eintrag wird geloggt oder in ein Meal übernommen. */
+@Composable
+private fun EntryActions(
+    purpose: EntryPurpose,
+    enabled: Boolean,
+    onPick: (logNow: Boolean) -> Unit,
+) {
+    val macroColors = MacroTrackerTheme.macroColors
+    val pickLabel = stringResource(
+        when (purpose) {
+            is EntryPurpose.Log -> R.string.action_add_to_meal_short
+            EntryPurpose.Add -> R.string.action_add
+            EntryPurpose.Swap -> R.string.action_swap
+        },
+    )
+    val logLabel = stringResource(R.string.action_log_now)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        EntryButton(pickLabel, macroColors.addToMealBlue, enabled, Modifier.weight(1f)) { onPick(false) }
+        if (purpose is EntryPurpose.Log) {
+            EntryButton(logLabel, macroColors.quickLogGreen, enabled, Modifier.weight(1f)) { onPick(true) }
+        }
+    }
+}
+
+@Composable
+private fun EntryButton(
+    label: String,
+    color: Color,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(26.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
+        modifier = modifier.height(52.dp),
+    ) {
+        Text(text = label, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -805,14 +871,16 @@ private fun EditPortionAmountDialog(
 @Composable
 private fun UnsavedChangesDialog(
     canSave: Boolean,
-    onSave: () -> Unit,
+    onSave: (() -> Unit)?,
     onDiscard: () -> Unit,
     onCancel: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.dialog_unsaved_title)) },
-        text = { Text(stringResource(R.string.dialog_unsaved_message)) },
+        text = {
+            Text(stringResource(if (onSave != null) R.string.dialog_unsaved_message else R.string.dialog_discard_changes_message))
+        },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onCancel) {
@@ -824,11 +892,13 @@ private fun UnsavedChangesDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                TextButton(
-                    enabled = canSave,
-                    onClick = onSave,
-                ) {
-                    Text(stringResource(R.string.action_save))
+                if (onSave != null) {
+                    TextButton(
+                        enabled = canSave,
+                        onClick = onSave,
+                    ) {
+                        Text(stringResource(R.string.action_save))
+                    }
                 }
             }
         },

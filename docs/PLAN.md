@@ -96,11 +96,12 @@ Regeln:
 
 **Add Food** (Tabs: Home / My Meals / Create, Suche über Meal- und Food-Namen):
 - Blaues Plus: in "Your Meal" legen. Grünes Plus: sofort loggen.
-- Grammzahl ist die zuletzt verwendete (sonst die Referenzmenge). Tippen auf den Listeneintrag erlaubt, sie zu ändern.
+- Grammzahl ist die zuletzt verwendete (sonst die Referenzmenge). Tippen auf ein Food erlaubt, sie zu ändern.
+- Tippen auf ein Meal zeigt alle seine Foods wie im Meal-Detail, mit "Add to Meal" und "Log Now" statt Save. Bearbeitet wird eine Kopie: Der ursprüngliche Tag und die Vorlage bleiben gleich. Im Tab My Meals öffnet sich die Vorlage selbst.
 - Leiste "Your Meal": Anzahl, Summen, Name antippen (dann auch in My Meals), Quick Save = loggen.
 - Geloggt wird immer auf den am Home gewählten Tag.
 
-**Meal-Detail:** alle Foods mit kcal und Macros. Menge ändern (Default Gramm, alternativ Portionen), Food editieren, Swap, Food hinzufügen, Save. Zurück mit offenen Änderungen: Dialog Speichern / Verwerfen / Abbrechen.
+**Meal-Detail:** unter dem Namen die Portionen des ganzen Meals, darunter alle Foods mit kcal und Macros. Menge ändern (Default Gramm, alternativ Portionen), Food editieren, Swap, Food hinzufügen, Save. Zurück mit offenen Änderungen: Dialog Speichern / Verwerfen / Abbrechen.
 
 **Create:** Name, Referenzmenge in g, kcal, Protein, Carbs, Fett. "Create Food" oder "Create Meal" (Food plus gleichnamige Vorlage); beides loggt sofort die Referenzmenge.
 

@@ -17,6 +17,7 @@ import at.casperzielinski.macrotracker.domain.MealDraft
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.Portion
 import at.casperzielinski.macrotracker.domain.sum
+import at.casperzielinski.macrotracker.domain.toDraft
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Was bearbeitet wird: ein Eintrag eines Tages (von Home) oder eine Vorlage (aus My Meals). */
+/** Was bearbeitet wird: ein Eintrag eines Tages (von Home), eine Vorlage (aus My Meals) oder ein neuer Eintrag. */
 @Serializable
 sealed interface MealDetailTarget {
     val id: Long
@@ -40,7 +41,31 @@ sealed interface MealDetailTarget {
 
     @Serializable
     data class Template(override val id: Long) : MealDetailTarget
+
+    /**
+     * Ein Meal aus Recents, Suche oder Picker, das erst noch geloggt oder hinzugefügt wird. Bearbeitet
+     * wird nur die Kopie in [draft]. Die [id] unterscheidet mehrfach geöffnete gleiche Meals.
+     */
+    @Serializable
+    data class Entry(override val id: Long, val draft: MealDraft, val purpose: EntryPurpose) : MealDetailTarget
 }
+
+/** Was mit einem [MealDetailTarget.Entry] passieren kann. */
+@Serializable
+sealed interface EntryPurpose {
+    /** Aus Add Food: für den Tag loggen oder zu "Your Meal" hinzufügen. */
+    @Serializable
+    data class Log(val epochDay: Long) : EntryPurpose
+
+    @Serializable
+    data object Add : EntryPurpose
+
+    @Serializable
+    data object Swap : EntryPurpose
+}
+
+/** Das fertige Meal eines [MealDetailTarget.Entry]. [logNow] unterscheidet "Log Now" und "Add to Meal". */
+data class PickedEntry(val item: Item, val logNow: Boolean)
 
 data class MealDetailUiState(
     val isTemplate: Boolean,
@@ -51,6 +76,8 @@ data class MealDetailUiState(
     val isLoading: Boolean = false,
     /** Vielfaches des Meals, so wie es geöffnet wurde. */
     val servings: Double = 1.0,
+    /** Gesetzt bei einem [MealDetailTarget.Entry]: Dann wird nicht gespeichert, sondern übernommen. */
+    val entryPurpose: EntryPurpose? = null,
 ) {
     val macros: Macros get() = portions.map { it.macros }.sum()
 
@@ -71,10 +98,15 @@ class MealDetailViewModel(
 
     private val edit = savedState.getStateFlow<String?>(EDIT, null)
     private val closedEvents = Channel<Unit>(Channel.BUFFERED)
+    private val pickedEvents = Channel<PickedEntry>(Channel.BUFFERED)
     private val isTemplate = target is MealDetailTarget.Template
+    private val entryPurpose = (target as? MealDetailTarget.Entry)?.purpose
 
     /** Der Screen soll schließen: gespeichert, oder das Ziel gibt es nicht mehr. */
     val closed: Flow<Unit> = closedEvents.receiveAsFlow()
+
+    /** Ein [MealDetailTarget.Entry] wurde bestätigt. Loggen oder hinzufügen übernimmt der aufrufende Screen. */
+    val picked: Flow<PickedEntry> = pickedEvents.receiveAsFlow()
 
     val state: StateFlow<MealDetailUiState> = combine(observeAllFoods(), edit) { foods, edit ->
         val (original, draft, servings) = edit?.decode() ?: return@combine loading()
@@ -84,6 +116,7 @@ class MealDetailViewModel(
             portions = draft.resolve(foods),
             hasChanges = !draft.hasSameContentAs(original),
             servings = servings,
+            entryPurpose = entryPurpose,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), loading())
 
@@ -125,9 +158,20 @@ class MealDetailViewModel(
                     if (item !is Meal || item.name == null) return@launch
                     mealRepository.saveTemplate(item.copy(id = target.id, isTemplate = true))
                 }
+                is MealDetailTarget.Entry -> return@launch
             }
             savedState[EDIT] = Json.encodeToString(Edit(original = draft, draft = draft))
             closedEvents.send(Unit)
+        }
+    }
+
+    /** Meldet das bearbeitete Meal eines [MealDetailTarget.Entry] über [picked]. */
+    fun pick(logNow: Boolean) {
+        if (target !is MealDetailTarget.Entry) return
+        val draft = edit.value?.decode()?.draft ?: return
+        viewModelScope.launch {
+            val item = draft.toItem(observeAllFoods().first()) ?: return@launch
+            pickedEvents.send(PickedEntry(item, logNow))
         }
     }
 
@@ -141,15 +185,15 @@ class MealDetailViewModel(
     }
 
     private suspend fun load() {
-        val item = when (target) {
-            is MealDetailTarget.Log -> logRepository.getLog(target.id)?.item
-            is MealDetailTarget.Template -> mealRepository.getTemplate(target.id)
+        val draft = when (target) {
+            is MealDetailTarget.Log -> logRepository.getLog(target.id)?.item?.toDraft()
+            is MealDetailTarget.Template -> mealRepository.getTemplate(target.id)?.toDraft()
+            is MealDetailTarget.Entry -> target.draft
         }
-        if (item == null) {
+        if (draft == null) {
             closedEvents.send(Unit)
             return
         }
-        val draft = MealDraft(name = (item as? Meal)?.name.orEmpty()).add(item)
         savedState[EDIT] = Json.encodeToString(Edit(original = draft, draft = draft))
     }
 
@@ -161,7 +205,7 @@ class MealDetailViewModel(
     private fun observeAllFoods(): Flow<Map<Long, Food>> =
         foodRepository.observeFoods(includeHidden = true).map { foods -> foods.associateBy { it.id } }
 
-    private fun loading() = MealDetailUiState(isTemplate = isTemplate, isLoading = true)
+    private fun loading() = MealDetailUiState(isTemplate = isTemplate, isLoading = true, entryPurpose = entryPurpose)
 
     private fun String.decode(): Edit = Json.decodeFromString(this)
 

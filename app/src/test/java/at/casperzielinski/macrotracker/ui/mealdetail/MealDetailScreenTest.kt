@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.ui.mealdetail
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -141,12 +143,12 @@ class MealDetailScreenTest {
         }
 
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Oats"))
-        composeRule.onNodeWithText("Oats").performClick()
+        openAmountOf("Oats")
         composeRule.onNodeWithContentDescription("Increase amount").performClick()
         composeRule.onNodeWithText("OK").performClick()
         assertEquals(105.0, grams!!, 1e-9)
 
-        composeRule.onNodeWithText("Oats").performClick()
+        openAmountOf("Oats")
         composeRule.onAllNodesWithText("Servings").onFirst().performClick()
         composeRule.onNodeWithContentDescription("Decrease amount").performClick()
         composeRule.onNodeWithText("OK").performClick()
@@ -177,7 +179,7 @@ class MealDetailScreenTest {
 
         val oatsPortion = SampleData.breakfast.portions.first()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Oats"))
-        composeRule.onNodeWithText("Oats").performClick()
+        openAmountOf("Oats")
 
         // Default is grams; enter comma decimal
         composeRule.onNodeWithText("80").performTextClearance()
@@ -186,7 +188,7 @@ class MealDetailScreenTest {
         assertEquals(oatsPortion.id to 120.5, updatedGrams)
 
         // Open again and switch to servings
-        composeRule.onNodeWithText("Oats").performClick()
+        openAmountOf("Oats")
         composeRule.onAllNodesWithText("Servings").onFirst().performClick()
         composeRule.onNodeWithText("0.8").performTextClearance()
         composeRule.onNodeWithText("OK").assertIsNotEnabled()
@@ -302,6 +304,11 @@ class MealDetailScreenTest {
         setDeletableScreen(breakfastState) {}
 
         composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+    }
+
+    /** Ohne echten Tipp: Auf dem kleinen Test-Display kann die Karte hinter der unteren Leiste liegen. */
+    private fun openAmountOf(food: String) {
+        composeRule.onNodeWithText(food).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun setDeletableScreen(state: MealDetailUiState, onDelete: () -> Unit) {

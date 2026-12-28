@@ -62,6 +62,9 @@ data class MealDraft(
     }
 }
 
+/** Kopie zum Bearbeiten, mit den Mengen und dem Namen des Items. */
+fun Item.toDraft(): MealDraft = MealDraft(name = (this as? Meal)?.name.orEmpty()).add(this)
+
 private const val PRECISION = 1_000_000.0
 
 @Serializable

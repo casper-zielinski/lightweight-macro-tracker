@@ -10,6 +10,7 @@ import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.Portion
 import at.casperzielinski.macrotracker.domain.portions
+import at.casperzielinski.macrotracker.domain.toDraft
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -229,6 +230,28 @@ class MealDetailViewModelTest {
 
         assertEquals(75.0, restored().portions[0].grams, 0.0)
         assertTrue(restored().hasChanges)
+    }
+
+    @Test
+    fun anEntryIsPickedAsAnAdjustedCopy() = runTest {
+        repository.log(yesterday, template)
+        val target = MealDetailTarget.Entry(1, template.toDraft(), EntryPurpose.Log(today.toEpochDay()))
+        val viewModel = viewModel(target)
+        val state = viewModel.observe(this)
+        val picked = mutableListOf<PickedEntry>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.picked.collect { picked += it } }
+        assertEquals("Breakfast", state().name)
+        assertFalse(state().hasChanges)
+
+        viewModel.setMealServings(2.0)
+        viewModel.remove(state().portions[1].id)
+        viewModel.pick(logNow = true)
+
+        assertTrue(picked.single().logNow)
+        assertEquals("Breakfast", picked.single().item.name)
+        assertEquals(listOf("Oats" to 100.0), picked.single().item.content())
+        assertEquals(template, repository.getTemplate(template.id))
+        assertEquals(listOf("Oats" to 50.0, "Egg" to 60.0), logged(yesterday).content())
     }
 
     @Test
