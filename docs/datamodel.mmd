@@ -29,10 +29,18 @@ classDiagram
         +LocalDate date
         +Instant loggedAt
         +Item item
+        +Long? sectionId
+        +Int position
+    }
+    class Section {
+        +Long id
+        +LocalDate date
+        +String name
     }
     class DayLog {
         +LocalDate date
         +List~LogItem~ entries
+        +List~Section~ sections
         +Macros totalMacros
     }
     class Macros {
@@ -47,5 +55,7 @@ classDiagram
     Meal "1" *-- "1..*" Portion
     Portion "*" --> "1" Food
     DayLog "1" o-- "*" LogItem
+    DayLog "1" o-- "*" Section
+    Section "0..1" o-- "*" LogItem
     LogItem "1" *-- "1" Item
     Food *-- Macros

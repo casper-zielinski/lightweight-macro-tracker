@@ -103,6 +103,7 @@ enum class AddFoodTab {
 @Composable
 fun AddFoodRouteScreen(
     date: LocalDate,
+    sectionId: Long? = null,
     onBack: () -> Unit,
     onLogged: () -> Unit,
     onOpenTemplate: (Long) -> Unit,
@@ -113,7 +114,7 @@ fun AddFoodRouteScreen(
 ) {
     val context = LocalContext.current
     val addFoodViewModel = viewModel<AddFoodViewModel>(
-        factory = AddFoodViewModel.factory(context.appContainer, date),
+        factory = AddFoodViewModel.factory(context.appContainer, date, sectionId),
     )
     val createFoodViewModel = viewModel<CreateFoodViewModel>(
         factory = CreateFoodViewModel.factory(context.appContainer, foodId = null),

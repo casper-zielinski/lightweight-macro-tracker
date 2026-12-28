@@ -72,7 +72,7 @@ interface MealDao {
 @Dao
 interface LogDao {
     @Transaction
-    @Query("SELECT * FROM logs WHERE epochDay = :epochDay ORDER BY loggedAtMillis, id")
+    @Query("SELECT * FROM logs WHERE epochDay = :epochDay ORDER BY position, loggedAtMillis, id")
     fun observeDay(epochDay: Long): Flow<List<LogWithItem>>
 
     @Transaction
@@ -85,6 +85,16 @@ interface LogDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM logs WHERE id = :id)")
     suspend fun exists(id: Long): Boolean
+
+    // IS statt =, damit es auch für Logs ohne Section passt.
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM logs WHERE epochDay = :epochDay AND sectionId IS :sectionId")
+    suspend fun nextPosition(epochDay: Long, sectionId: Long?): Int
+
+    @Query("UPDATE logs SET sectionId = :sectionId, position = :position WHERE id = :id AND epochDay = :epochDay")
+    suspend fun place(id: Long, epochDay: Long, sectionId: Long?, position: Int)
+
+    @Query("UPDATE logs SET sectionId = NULL, position = position + :offset WHERE sectionId = :sectionId")
+    suspend fun removeFromSection(sectionId: Long, offset: Int)
 
     @Insert
     suspend fun insert(log: LogEntity): Long
@@ -99,11 +109,41 @@ interface LogDao {
     suspend fun deletePortion(logId: Long)
 }
 
+@Dao
+interface SectionDao {
+    @Query("SELECT * FROM sections WHERE epochDay = :epochDay ORDER BY position, id")
+    fun observeDay(epochDay: Long): Flow<List<SectionEntity>>
+
+    @Query("SELECT name FROM sections GROUP BY name ORDER BY MAX(id) DESC LIMIT :limit")
+    fun observeNames(limit: Int): Flow<List<String>>
+
+    @Query("SELECT * FROM sections WHERE id = :id")
+    suspend fun get(id: Long): SectionEntity?
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM sections WHERE epochDay = :epochDay")
+    suspend fun nextPosition(epochDay: Long): Int
+
+    @Insert
+    suspend fun insert(section: SectionEntity): Long
+
+    @Query("UPDATE sections SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("UPDATE sections SET position = :position WHERE id = :id")
+    suspend fun place(id: Long, position: Int)
+
+    @Query("DELETE FROM sections WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 /** Ganze Tabellen für Export und Import. */
 @Dao
 interface BackupDao {
     @Query("SELECT * FROM foods ORDER BY id")
     suspend fun foods(): List<FoodEntity>
+
+    @Query("SELECT * FROM sections ORDER BY id")
+    suspend fun sections(): List<SectionEntity>
 
     @Query("SELECT * FROM logs ORDER BY id")
     suspend fun logs(): List<LogEntity>
@@ -116,6 +156,9 @@ interface BackupDao {
 
     @Insert
     suspend fun insertFoods(foods: List<FoodEntity>)
+
+    @Insert
+    suspend fun insertSections(sections: List<SectionEntity>)
 
     @Insert
     suspend fun insertLogs(logs: List<LogEntity>)
@@ -132,6 +175,7 @@ interface BackupDao {
         deletePortions()
         deleteMeals()
         deleteLogs()
+        deleteSections()
         deleteFoods()
     }
 
@@ -143,6 +187,9 @@ interface BackupDao {
 
     @Query("DELETE FROM logs")
     suspend fun deleteLogs()
+
+    @Query("DELETE FROM sections")
+    suspend fun deleteSections()
 
     @Query("DELETE FROM foods")
     suspend fun deleteFoods()

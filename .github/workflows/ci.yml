@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -26,6 +26,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, Tests und Lint
         run: ./gradlew assembleDebug testDebugUnitTest lintDebug --continue
+      - name: Room-Schema committen (temporär)
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/schemas
+          git diff --cached --quiet || { git commit -m "build: add room schema version 2" && git push; }
       - name: Reports hochladen
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

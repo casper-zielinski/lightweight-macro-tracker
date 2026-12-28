@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.data.fake
 
+import at.casperzielinski.macrotracker.domain.DayGroup
 import at.casperzielinski.macrotracker.domain.DayLog
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.FoodRepository
@@ -9,6 +10,7 @@ import at.casperzielinski.macrotracker.domain.LogRepository
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.Section
 import at.casperzielinski.macrotracker.domain.contentKey
 import at.casperzielinski.macrotracker.domain.portions
 import at.casperzielinski.macrotracker.domain.sortedByName
@@ -28,6 +30,8 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
         val hiddenFoodIds: Set<Long> = emptySet(),
         val templates: Map<Long, Meal> = emptyMap(),
         val logs: Map<Long, LogItem> = emptyMap(),
+        /** In ihrer Reihenfolge. */
+        val sections: List<Section> = emptyList(),
     )
 
     private val state = MutableStateFlow(State())
@@ -72,7 +76,11 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
     override suspend fun deleteTemplate(id: Long) = state.update { it.copy(templates = it.templates - id) }
 
     override fun observeDay(date: LocalDate): Flow<DayLog> = state.map { state ->
-        DayLog(date, state.logsInOrder().filter { it.date == date })
+        DayLog(
+            date = date,
+            entries = state.logsInOrder().filter { it.date == date }.sortedBy { it.position },
+            sections = state.sections.filter { it.date == date },
+        )
     }
 
     override fun observeRecents(limit: Int): Flow<List<LogItem>> = state.map { state ->
@@ -84,8 +92,10 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
 
     override suspend fun getLog(id: Long): LogItem? = state.value.logsInOrder().find { it.id == id }
 
-    override suspend fun log(date: LocalDate, item: Item): Long {
-        val logItem = LogItem(nextId(), date, clock.instant(), item.copyWithNewIds())
+    override suspend fun log(date: LocalDate, item: Item, sectionId: Long?): Long {
+        val section = state.value.existingSection(sectionId, date)
+        val position = state.value.nextPosition(date, section)
+        val logItem = LogItem(nextId(), date, clock.instant(), item.copyWithNewIds(), section, position)
         state.update { it.copy(logs = it.logs + (logItem.id to logItem)) }
         return logItem.id
     }
@@ -100,8 +110,46 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
 
     override suspend fun deleteLog(id: Long) = state.update { it.copy(logs = it.logs - id) }
 
-    override suspend fun restoreLog(logItem: LogItem) =
-        state.update { it.copy(logs = it.logs + (logItem.id to logItem)) }
+    override suspend fun restoreLog(logItem: LogItem) = state.update { state ->
+        val section = state.existingSection(logItem.sectionId, logItem.date)
+        state.copy(logs = state.logs + (logItem.id to logItem.copy(sectionId = section)))
+    }
+
+    override fun observeSectionNames(limit: Int): Flow<List<String>> = state.map { state ->
+        state.sections.sortedByDescending { it.id }.map { it.name }.distinct().take(limit)
+    }
+
+    override suspend fun addSection(date: LocalDate, name: String): Long {
+        val section = Section(nextId(), date, name)
+        state.update { it.copy(sections = it.sections + section) }
+        return section.id
+    }
+
+    override suspend fun renameSection(id: Long, name: String) = state.update { state ->
+        state.copy(sections = state.sections.map { if (it.id == id) it.copy(name = name) else it })
+    }
+
+    override suspend fun deleteSection(id: Long) = state.update { state ->
+        val section = state.sections.find { it.id == id } ?: return@update state
+        val offset = state.nextPosition(section.date, null)
+        state.copy(
+            sections = state.sections - section,
+            logs = state.logs.mapValues { (_, log) ->
+                if (log.sectionId == id) log.copy(sectionId = null, position = log.position + offset) else log
+            },
+        )
+    }
+
+    override suspend fun arrangeDay(date: LocalDate, groups: List<DayGroup>) = state.update { state ->
+        val valid = groups.filter { it.sectionId == state.existingSection(it.sectionId, date) }
+        val placed = valid.flatMap { group ->
+            group.logIds.mapIndexedNotNull { position, id ->
+                state.logs[id]?.takeIf { it.date == date }?.copy(sectionId = group.sectionId, position = position)
+            }
+        }
+        val order = valid.map { it.sectionId }
+        state.copy(logs = state.logs + placed.associateBy { it.id }, sections = state.sections.sortedBy { order.indexOf(it.id) })
+    }
 
     private fun nextId() = ++lastId
 
@@ -114,6 +162,12 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
         require(portions.isNotEmpty()) { "A meal needs at least one portion" }
         return copy(id = nextId(), portions = portions.map { it.copy(id = nextId()) }, isTemplate = isTemplate)
     }
+
+    private fun State.existingSection(id: Long?, date: LocalDate): Long? =
+        id?.takeIf { sections.any { section -> section.id == id && section.date == date } }
+
+    private fun State.nextPosition(date: LocalDate, sectionId: Long?): Int =
+        logs.values.filter { it.date == date && it.sectionId == sectionId }.maxOfOrNull { it.position + 1 } ?: 0
 
     private fun State.logsInOrder(): List<LogItem> = logs.values
         .sortedWith(compareBy({ it.loggedAt }, { it.id }))

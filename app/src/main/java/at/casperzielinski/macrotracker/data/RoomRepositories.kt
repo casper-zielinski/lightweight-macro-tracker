@@ -6,6 +6,8 @@ import at.casperzielinski.macrotracker.data.room.LogWithItem
 import at.casperzielinski.macrotracker.data.room.MacroDatabase
 import at.casperzielinski.macrotracker.data.room.MealDao
 import at.casperzielinski.macrotracker.data.room.MealEntity
+import at.casperzielinski.macrotracker.data.room.SectionEntity
+import at.casperzielinski.macrotracker.domain.DayGroup
 import at.casperzielinski.macrotracker.domain.DayLog
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.FoodRepository
@@ -21,6 +23,7 @@ import at.casperzielinski.macrotracker.domain.sortedByName
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -77,9 +80,12 @@ class RoomLogRepository(
 ) : LogRepository {
     private val dao = database.logDao()
     private val mealDao = database.mealDao()
+    private val sectionDao = database.sectionDao()
 
     override fun observeDay(date: LocalDate): Flow<DayLog> =
-        dao.observeDay(date.toEpochDay()).map { logs -> DayLog(date, logs.map { it.toLogItem() }) }
+        combine(dao.observeDay(date.toEpochDay()), sectionDao.observeDay(date.toEpochDay())) { logs, sections ->
+            DayLog(date, logs.map { it.toLogItem() }, sections.map { it.toSection() })
+        }
 
     override fun observeRecents(limit: Int): Flow<List<LogItem>> =
         dao.observeLatest(RECENTS_WINDOW).map { logs ->
@@ -88,8 +94,11 @@ class RoomLogRepository(
 
     override suspend fun getLog(id: Long): LogItem? = dao.get(id)?.toLogItem()
 
-    override suspend fun log(date: LocalDate, item: Item): Long =
-        insert(LogEntity(NEW_ID, date.toEpochDay(), clock.millis()), item)
+    override suspend fun log(date: LocalDate, item: Item, sectionId: Long?): Long = database.withTransaction {
+        val epochDay = date.toEpochDay()
+        val section = existingSection(sectionId, epochDay)
+        insert(LogEntity(NEW_ID, epochDay, clock.millis(), section, dao.nextPosition(epochDay, section)), item)
+    }
 
     override suspend fun updateLog(id: Long, item: Item) = database.withTransaction {
         if (dao.exists(id)) {
@@ -102,8 +111,44 @@ class RoomLogRepository(
     override suspend fun deleteLog(id: Long) = dao.delete(id)
 
     override suspend fun restoreLog(logItem: LogItem) {
-        insert(LogEntity(logItem.id, logItem.date.toEpochDay(), logItem.loggedAt.toEpochMilli()), logItem.item)
+        database.withTransaction {
+            val epochDay = logItem.date.toEpochDay()
+            val section = existingSection(logItem.sectionId, epochDay)
+            insert(LogEntity(logItem.id, epochDay, logItem.loggedAt.toEpochMilli(), section, logItem.position), logItem.item)
+        }
     }
+
+    override fun observeSectionNames(limit: Int): Flow<List<String>> = sectionDao.observeNames(limit)
+
+    override suspend fun addSection(date: LocalDate, name: String): Long = database.withTransaction {
+        val epochDay = date.toEpochDay()
+        sectionDao.insert(SectionEntity(NEW_ID, epochDay, name, sectionDao.nextPosition(epochDay)))
+    }
+
+    override suspend fun renameSection(id: Long, name: String) = sectionDao.rename(id, name)
+
+    override suspend fun deleteSection(id: Long) = database.withTransaction {
+        val section = sectionDao.get(id)
+        if (section != null) {
+            dao.removeFromSection(id, offset = dao.nextPosition(section.epochDay, sectionId = null))
+            sectionDao.delete(id)
+        }
+    }
+
+    override suspend fun arrangeDay(date: LocalDate, groups: List<DayGroup>) = database.withTransaction {
+        val epochDay = date.toEpochDay()
+        groups.forEachIndexed { sectionPosition, group ->
+            val section = existingSection(group.sectionId, epochDay)
+            if (section != null) sectionDao.place(section, sectionPosition)
+            // Wurde die Section inzwischen gelöscht, bleiben ihre Einträge, wo sie sind.
+            if (section == group.sectionId) {
+                group.logIds.forEachIndexed { position, logId -> dao.place(logId, epochDay, section, position) }
+            }
+        }
+    }
+
+    private suspend fun existingSection(id: Long?, epochDay: Long): Long? =
+        id?.takeIf { sectionDao.get(it)?.epochDay == epochDay }
 
     private suspend fun insert(log: LogEntity, item: Item): Long = database.withTransaction {
         dao.insert(log).also { insertContent(it, item) }

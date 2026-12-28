@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,12 +43,20 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -56,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,8 +74,12 @@ import kotlinx.coroutines.flow.collectLatest
 import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.appContainer
 import at.casperzielinski.macrotracker.data.fake.SampleData
+import at.casperzielinski.macrotracker.domain.DayRow
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.Macros
+import at.casperzielinski.macrotracker.domain.Section
+import at.casperzielinski.macrotracker.domain.blockOf
+import at.casperzielinski.macrotracker.domain.dayRows
 import at.casperzielinski.macrotracker.domain.sum
 import at.casperzielinski.macrotracker.ui.components.MacroBadgesRow
 import at.casperzielinski.macrotracker.ui.components.displaySubtitle
@@ -85,7 +99,7 @@ private val HeaderMonthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", 
 
 @Composable
 fun HomeRouteScreen(
-    onAddFood: (LocalDate) -> Unit,
+    onAddFood: (date: LocalDate, sectionId: Long?) -> Unit,
     onOpenLog: (Long) -> Unit,
     topBarActions: @Composable () -> Unit = {},
 ) {
@@ -121,9 +135,14 @@ fun HomeRouteScreen(
         onPreviousWeek = { viewModel.shiftWeek(-1) },
         onNextWeek = { viewModel.shiftWeek(1) },
         onGoToToday = viewModel::goToToday,
-        onAddFood = { onAddFood(state.selectedDate) },
+        onAddFood = { onAddFood(state.selectedDate, null) },
         onEntryClick = { onOpenLog(it.id) },
         onDeleteEntry = viewModel::deleteEntry,
+        onAddFoodToSection = { onAddFood(state.selectedDate, it.id) },
+        onAddSection = viewModel::addSection,
+        onRenameSection = { section, name -> viewModel.renameSection(section.id, name) },
+        onDeleteSection = { viewModel.deleteSection(it.id) },
+        onArrange = viewModel::arrange,
         topBarActions = topBarActions,
     )
 }
@@ -140,9 +159,33 @@ fun HomeScreen(
     onAddFood: () -> Unit,
     onEntryClick: (LogItem) -> Unit,
     onDeleteEntry: (LogItem) -> Unit,
+    onAddFoodToSection: (Section) -> Unit = {},
+    onAddSection: (String) -> Unit = {},
+    onRenameSection: (Section, String) -> Unit = { _, _ -> },
+    onDeleteSection: (Section) -> Unit = {},
+    onArrange: (List<DayRow>) -> Unit = {},
     topBarActions: @Composable () -> Unit = {},
 ) {
     val macroColors = MacroTrackerTheme.macroColors
+    var addingSection by remember { mutableStateOf(false) }
+    var renamingSection by remember { mutableStateOf<Section?>(null) }
+    val listState = rememberLazyListState()
+    val reorder = remember(listState, state.selectedDate, state.entries, state.sections) {
+        DayReorderState(listState, dayRows(state.entries, state.sections))
+    }
+    val haptics = LocalHapticFeedback.current
+    val currentOnArrange by rememberUpdatedState(onArrange)
+
+    with(LocalDensity.current) {
+        val edge = 72.dp.toPx()
+        val scrollStep = 8.dp.toPx()
+        LaunchedEffect(reorder, reorder.isDragging) {
+            while (reorder.isDragging) {
+                withFrameNanos {}
+                reorder.onFrame(edge, scrollStep)
+            }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -206,9 +249,16 @@ fun HomeScreen(
             )
 
             LazyColumn(
+                state = listState,
+                userScrollEnabled = !reorder.isDragging,
                 modifier = Modifier
                     .fillMaxSize()
-                    .consumeWindowInsets(innerPadding),
+                    .consumeWindowInsets(innerPadding)
+                    .dragToReorder(
+                        state = reorder,
+                        onStart = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDrop = { currentOnArrange(it) },
+                    ),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -237,27 +287,86 @@ fun HomeScreen(
                     )
                 }
 
-                if (state.entries.isEmpty() && !state.isLoading) {
+                if (reorder.rows.isEmpty() && !state.isLoading) {
                     item(key = "empty") {
                         EmptyDayCard()
                     }
                 } else {
                     items(
-                        items = state.entries,
-                        key = { it.id },
-                    ) { entry ->
-                        SwipeableLogEntryCard(
-                            entry = entry,
-                            onClick = { onEntryClick(entry) },
-                            onDelete = { onDeleteEntry(entry) },
-                            modifier = Modifier.animateItem(),
-                        )
+                        items = reorder.rows,
+                        key = { it.key },
+                        contentType = { it::class },
+                    ) { row ->
+                        val rowModifier = if (reorder.isDragged(row)) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer {
+                                    translationY = reorder.dragOffset()
+                                    alpha = 0.9f
+                                }
+                        } else {
+                            Modifier.animateItem()
+                        }
+                        when (row) {
+                            is DayRow.Entry -> SwipeableLogEntryCard(
+                                entry = row.log,
+                                // Loslassen ohne Bewegung nach langem Druck soll nichts öffnen.
+                                onClick = { if (!reorder.isDragging) onEntryClick(row.log) },
+                                onDelete = { onDeleteEntry(row.log) },
+                                swipeEnabled = !reorder.isDragging,
+                                modifier = rowModifier,
+                            )
+
+                            is DayRow.Header -> SectionHeader(
+                                section = row.section,
+                                macros = reorder.rows.macrosOf(row),
+                                onAddFood = { if (!reorder.isDragging) onAddFoodToSection(row.section) },
+                                onRename = { renamingSection = row.section },
+                                onDelete = { onDeleteSection(row.section) },
+                                modifier = rowModifier,
+                            )
+                        }
+                    }
+                }
+
+                if (!state.isLoading) {
+                    item(key = "add_section") {
+                        AddSectionButton(onClick = { addingSection = true })
                     }
                 }
             }
         }
     }
+
+    if (addingSection) {
+        SectionNameDialog(
+            title = stringResource(R.string.action_add_section),
+            initialName = "",
+            suggestions = state.sectionSuggestions,
+            onDismiss = { addingSection = false },
+            onConfirm = {
+                addingSection = false
+                onAddSection(it)
+            },
+        )
+    }
+    renamingSection?.let { section ->
+        SectionNameDialog(
+            title = stringResource(R.string.title_rename_section),
+            initialName = section.name,
+            suggestions = emptyList(),
+            onDismiss = { renamingSection = null },
+            onConfirm = {
+                renamingSection = null
+                onRenameSection(section, it)
+            },
+        )
+    }
 }
+
+/** Summe der Einträge unter [header], auch während des Ziehens aktuell. */
+private fun List<DayRow>.macrosOf(header: DayRow.Header): Macros =
+    blockOf(header.key)?.let { slice(it) }.orEmpty().filterIsInstance<DayRow.Entry>().map { it.log.item.macros }.sum()
 
 @Composable
 private fun WeekStrip(
@@ -463,6 +572,7 @@ private fun SwipeableLogEntryCard(
     entry: LogItem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    swipeEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
@@ -478,6 +588,7 @@ private fun SwipeableLogEntryCard(
         modifier = modifier,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
+        gesturesEnabled = swipeEnabled,
         onDismiss = { direction ->
             if (direction == SwipeToDismissBoxValue.EndToStart) {
                 onDelete()

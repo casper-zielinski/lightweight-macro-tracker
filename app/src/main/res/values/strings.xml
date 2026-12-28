@@ -56,6 +56,13 @@
     <string name="action_next_week">Next week</string>
     <string name="action_delete">Delete</string>
     <string name="action_undo">Undo</string>
+    <string name="action_add_section">Add section</string>
+    <string name="title_rename_section">Rename section</string>
+    <string name="label_section_name">Section name</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_remove_section">Remove section, keep items</string>
+    <string name="action_add_to_section">Log to %1$s</string>
+    <string name="action_section_options">Options for %1$s</string>
     <string name="message_entry_deleted">Entry removed</string>
 
     <string name="placeholder_search_foods">Search foods and meals…</string>

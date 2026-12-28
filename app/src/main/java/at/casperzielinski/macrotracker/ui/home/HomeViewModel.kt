@@ -7,9 +7,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import at.casperzielinski.macrotracker.AppContainer
+import at.casperzielinski.macrotracker.domain.DayRow
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.LogRepository
 import at.casperzielinski.macrotracker.domain.Macros
+import at.casperzielinski.macrotracker.domain.Section
+import at.casperzielinski.macrotracker.domain.toGroups
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -22,7 +25,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,6 +34,9 @@ data class HomeUiState(
     val selectedDate: LocalDate,
     val weekDays: List<LocalDate> = weekDaysFor(selectedDate),
     val entries: List<LogItem> = emptyList(),
+    val sections: List<Section> = emptyList(),
+    /** Namen früherer Tage, die es an diesem Tag noch nicht gibt. */
+    val sectionSuggestions: List<String> = emptyList(),
     val totalMacros: Macros = Macros.ZERO,
     val isLoading: Boolean = false,
 ) {
@@ -67,12 +72,14 @@ class HomeViewModel(
         state = combine(todayFlow, selectedEpochDay) { today, epochDay ->
             today to LocalDate.ofEpochDay(epochDay)
         }.flatMapLatest { (today, selectedDate) ->
-            logRepository.observeDay(selectedDate).map { dayLog ->
+            combine(logRepository.observeDay(selectedDate), logRepository.observeSectionNames()) { dayLog, names ->
                 HomeUiState(
                     today = today,
                     selectedDate = selectedDate,
                     weekDays = weekDaysFor(selectedDate),
                     entries = dayLog.entries,
+                    sections = dayLog.sections,
+                    sectionSuggestions = names - dayLog.sections.map { it.name }.toSet(),
                     totalMacros = dayLog.totalMacros,
                     isLoading = false,
                 )
@@ -127,6 +134,27 @@ class HomeViewModel(
         viewModelScope.launch {
             logRepository.restoreLog(logItem)
         }
+    }
+
+    fun addSection(name: String) {
+        val date = LocalDate.ofEpochDay(selectedEpochDay.value)
+        if (name.isBlank()) return
+        viewModelScope.launch { logRepository.addSection(date, name.trim()) }
+    }
+
+    fun renameSection(id: Long, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { logRepository.renameSection(id, name.trim()) }
+    }
+
+    fun deleteSection(id: Long) {
+        viewModelScope.launch { logRepository.deleteSection(id) }
+    }
+
+    /** Übernimmt die Reihenfolge, die in der Liste gezogen wurde. */
+    fun arrange(rows: List<DayRow>) {
+        val date = LocalDate.ofEpochDay(selectedEpochDay.value)
+        viewModelScope.launch { logRepository.arrangeDay(date, rows.toGroups()) }
     }
 
     companion object {

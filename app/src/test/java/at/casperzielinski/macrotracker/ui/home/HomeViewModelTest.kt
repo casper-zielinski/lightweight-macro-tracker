@@ -8,6 +8,8 @@ import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.dayRows
+import at.casperzielinski.macrotracker.domain.move
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -84,6 +86,26 @@ class HomeViewModelTest {
         assertEquals(1, state().entries.size)
         assertEquals(entry.id, state().entries.single().id)
         assertEquals(185.0, repository.observeDay(today).first().totalMacros.kcal, 1e-9)
+    }
+
+    @Test
+    fun sectionsBelongToOneDayAndAreSuggestedOnOthers() = runTest {
+        val oats = saveFood("Oats", 370.0)
+        repository.log(today, Portion(food = oats, grams = 100.0))
+        val viewModel = viewModel()
+        val state = viewModel.observe(this)
+
+        viewModel.addSection("  Morning ")
+        viewModel.addSection(" ")
+        assertEquals(listOf("Morning"), state().sections.map { it.name })
+        assertTrue(state().sectionSuggestions.isEmpty())
+
+        viewModel.arrange(dayRows(state().entries, state().sections).move("log:${state().entries.single().id}", down = true))
+        assertEquals(state().sections.single().id, state().entries.single().sectionId)
+
+        viewModel.selectDate(today.plusDays(1))
+        assertTrue(state().sections.isEmpty())
+        assertEquals(listOf("Morning"), state().sectionSuggestions)
     }
 
     @Test
