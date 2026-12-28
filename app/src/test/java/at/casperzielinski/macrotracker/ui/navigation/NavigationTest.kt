@@ -256,6 +256,26 @@ class NavigationTest {
         composeRule.onNodeWithContentDescription("Swap Egg").assertDoesNotExist()
     }
 
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun plusOfASectionLogsIntoIt() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        val today = LocalDate.now()
+        val section = runBlocking {
+            container.foods.saveFood(SampleData.egg.copy(id = 0))
+            container.logs.addSection(today, "Morning")
+        }
+        composeRule.setContent { MacroTrackerTheme { MacroTrackerNavHost() } }
+
+        waitForText("Morning")
+        composeRule.onNodeWithContentDescription("Log to Morning").performClick()
+        waitForText("Egg")
+        composeRule.onNodeWithContentDescription("Log Egg now").performClick()
+
+        waitForText("calories consumed")
+        assertEquals(section, runBlocking { container.logs.observeDay(today).first() }.entries.single().sectionId)
+    }
+
     private fun waitForText(text: String) {
         composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         composeRule.waitForIdle()

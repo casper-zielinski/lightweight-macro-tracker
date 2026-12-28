@@ -78,7 +78,7 @@ fun MacroTrackerNavHost(
         if (backStack.lastOrNull() != route) return
         goBack(route)
         if (purpose is EntryPurpose.Log) {
-            val addFood = AddFoodRoute(purpose.epochDay)
+            val addFood = AddFoodRoute(purpose.epochDay, purpose.sectionId)
             // Das Widget kann Add Food inzwischen aus dem Stack darunter weggeholt haben.
             if (backStack.lastOrNull() != addFood) {
                 backStack.remove(addFood)
@@ -103,7 +103,7 @@ fun MacroTrackerNavHost(
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomeRouteScreen(
-                    onAddFood = { date -> navigateTo(AddFoodRoute(date.toEpochDay())) },
+                    onAddFood = { date, sectionId -> navigateTo(AddFoodRoute(date.toEpochDay(), sectionId)) },
                     onOpenLog = { logId -> navigateTo(MealDetailRoute(MealDetailTarget.Log(logId))) },
                     topBarActions = { BackupMenu() },
                 )
@@ -111,13 +111,14 @@ fun MacroTrackerNavHost(
             entry<AddFoodRoute> { route ->
                 AddFoodRouteScreen(
                     date = LocalDate.ofEpochDay(route.epochDay),
+                    sectionId = route.sectionId,
                     onBack = { goBack(route) },
                     onLogged = { goBack(route) },
                     onOpenTemplate = { templateId ->
                         navigateTo(MealDetailRoute(MealDetailTarget.Template(templateId)))
                     },
                     onEditFood = { foodId -> navigateTo(EditFoodRoute(foodId)) },
-                    onOpenMeal = { meal -> openMeal(route, meal, EntryPurpose.Log(route.epochDay)) },
+                    onOpenMeal = { meal -> openMeal(route, meal, EntryPurpose.Log(route.epochDay, route.sectionId)) },
                     pendingEntry = pendingEntry?.takeIf { it.first == route }?.second,
                     onConsumeEntry = { pendingEntry = null },
                 )

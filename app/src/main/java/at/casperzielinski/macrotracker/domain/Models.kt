@@ -48,9 +48,25 @@ val Item.portions: List<Portion>
         is Meal -> portions
     }
 
-data class LogItem(val id: Long, val date: LocalDate, val loggedAt: Instant, val item: Item)
+data class LogItem(
+    val id: Long,
+    val date: LocalDate,
+    val loggedAt: Instant,
+    val item: Item,
+    /** Ohne Section steht der Eintrag über allen Sections. */
+    val sectionId: Long? = null,
+    /** Reihenfolge innerhalb der Section. */
+    val position: Int = 0,
+)
 
-/** Nicht gespeichert, wird aus den LogItems eines Datums gebaut. */
-data class DayLog(val date: LocalDate, val entries: List<LogItem>) {
+/** Benannter Abschnitt eines einzelnen Tages, z. B. "Breakfast". */
+data class Section(val id: Long, val date: LocalDate, val name: String)
+
+/** Nicht gespeichert, wird aus den LogItems und Sections eines Datums gebaut. */
+data class DayLog(
+    val date: LocalDate,
+    val entries: List<LogItem>,
+    val sections: List<Section> = emptyList(),
+) {
     val totalMacros get() = entries.map { it.item.macros }.sum()
 }

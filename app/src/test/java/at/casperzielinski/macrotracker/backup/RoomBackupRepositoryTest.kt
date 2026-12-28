@@ -79,6 +79,19 @@ class RoomBackupRepositoryTest {
     }
 
     @Test
+    fun backupsOfVersion1CanStillBeImported() = runTest {
+        target.backup.import(
+            """{"version":1,"foods":[{"id":1,"name":"Oats","referenceGrams":100.0,"kcal":370.0,"proteinG":13.5,"carbsG":58.7,"fatG":7.0,"isHidden":false}],
+            "logs":[{"id":1,"epochDay":${today.toEpochDay()},"loggedAtMillis":1}],"meals":[],
+            "portions":[{"id":1,"foodId":1,"grams":50.0,"position":0,"mealId":null,"logId":1}]}""",
+        )
+
+        val day = target.logs.observeDay(today).first()
+        assertEquals(185.0, day.totalMacros.kcal, 1e-9)
+        assertTrue(day.sections.isEmpty())
+    }
+
+    @Test
     fun invalidFilesAreRejectedAndKeepTheData() = runTest {
         target.fill()
         val before = target.content()
@@ -88,11 +101,12 @@ class RoomBackupRepositoryTest {
         val invalid = mapOf(
             "no json" to "hello",
             "other json" to "{}",
-            "newer version" to valid.replaceFirst("\"version\": 1", "\"version\": 99"),
+            "newer version" to valid.replaceFirst("\"version\": 2", "\"version\": 99"),
             "truncated" to valid.dropLast(20),
             "unknown food" to valid.replace(Regex("\"foodId\": \\d+"), "\"foodId\": 999"),
             "log without item" to """{"version":1,"foods":[],"logs":[{"id":1,"epochDay":1,"loggedAtMillis":1}],"meals":[],"portions":[]}""",
             "meal without foods" to """{"version":1,"foods":[],"logs":[],"meals":[{"id":1,"name":"A","logId":null}],"portions":[]}""",
+            "unknown section" to valid.replace(Regex("\"sectionId\": \\d+"), "\"sectionId\": 999"),
             "zero reference" to valid.replace(Regex("\"referenceGrams\": [\\d.]+"), "\"referenceGrams\": 0.0"),
         )
 
@@ -119,7 +133,7 @@ class RoomBackupRepositoryTest {
                 Meal(name = "Breakfast", portions = listOf(Portion(food = egg, grams = 120.0), Portion(food = oats, grams = 33.3)), isTemplate = true),
             )
             logs.log(today, meals.getTemplate(id)!!)
-            logs.log(today, Portion(food = egg, grams = 60.0))
+            logs.log(today, Portion(food = egg, grams = 60.0), logs.addSection(today, "Morning"))
             logs.log(today.plusDays(3), Meal(name = null, portions = listOf(Portion(food = oats, grams = 1.0)), isTemplate = false))
             foods.deleteFood(egg.id)
         }

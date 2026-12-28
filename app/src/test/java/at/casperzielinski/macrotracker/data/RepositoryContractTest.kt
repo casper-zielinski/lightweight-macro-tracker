@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.data
 
+import at.casperzielinski.macrotracker.domain.DayGroup
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.FoodRepository
 import at.casperzielinski.macrotracker.domain.Item
@@ -8,6 +9,8 @@ import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.Section
+import at.casperzielinski.macrotracker.domain.dayRows
 import at.casperzielinski.macrotracker.domain.portions
 import java.time.Clock
 import java.time.Instant
@@ -269,6 +272,101 @@ abstract class RepositoryContractTest {
         assertNotNull(runCatching { meals.saveTemplate(meal("Empty")) }.exceptionOrNull())
         assertTrue(logs.observeDay(today).first().entries.isEmpty())
     }
+
+    // Sections
+
+    @Test
+    fun itemsAreLoggedAtTheEndOfTheirSection() = runTest {
+        val food = save(oats)
+        val section = logs.addSection(today, "Morning")
+        logs.addSection(yesterday, "Other day")
+        val first = logs.log(today, Portion(food = food, grams = 1.0), section)
+        val loose = logs.log(today, Portion(food = food, grams = 2.0))
+        val second = logs.log(today, Portion(food = food, grams = 3.0), section)
+
+        val day = logs.observeDay(today).first()
+        assertEquals(listOf(Section(section, today, "Morning")), day.sections)
+        assertEquals(listOf("log:$loose", "section:$section", "log:$first", "log:$second"), rowsOf(today))
+    }
+
+    @Test
+    fun missingOrForeignSectionIsIgnored() = runTest {
+        val food = save(oats)
+        val other = logs.addSection(yesterday, "Other day")
+
+        logs.log(today, Portion(food = food, grams = 1.0), other)
+        logs.log(today, Portion(food = food, grams = 1.0), 999)
+
+        assertEquals(listOf(null, null), logs.observeDay(today).first().entries.map { it.sectionId })
+    }
+
+    @Test
+    fun arrangementIsStoredAndKeptByNewLogs() = runTest {
+        val food = save(oats)
+        val a = logs.log(today, Portion(food = food, grams = 1.0))
+        val b = logs.log(today, Portion(food = food, grams = 2.0))
+        val c = logs.log(today, Portion(food = food, grams = 3.0))
+        val morning = logs.addSection(today, "Morning")
+        val evening = logs.addSection(today, "Evening")
+
+        logs.arrangeDay(
+            today,
+            listOf(DayGroup(null, listOf(c)), DayGroup(evening, listOf(b, a)), DayGroup(morning, emptyList())),
+        )
+        val d = logs.log(today, Portion(food = food, grams = 4.0), evening)
+        val e = logs.log(today, Portion(food = food, grams = 5.0))
+
+        assertEquals(
+            listOf("log:$c", "log:$e", "section:$evening", "log:$b", "log:$a", "log:$d", "section:$morning"),
+            rowsOf(today),
+        )
+    }
+
+    @Test
+    fun deletingASectionKeepsItsItems() = runTest {
+        val food = save(oats)
+        val section = logs.addSection(today, "Morning")
+        val inside = logs.log(today, Portion(food = food, grams = 1.0), section)
+        val loose = logs.log(today, Portion(food = food, grams = 2.0))
+        val deleted = logs.getLog(inside)!!
+
+        logs.deleteSection(section)
+        assertEquals(listOf("log:$loose", "log:$inside"), rowsOf(today))
+
+        // Undo für einen Eintrag, dessen Section es nicht mehr gibt.
+        logs.deleteLog(inside)
+        logs.restoreLog(deleted)
+        assertNull(logs.getLog(inside)!!.sectionId)
+    }
+
+    @Test
+    fun undoPutsAnItemBackIntoItsSection() = runTest {
+        val food = save(oats)
+        val section = logs.addSection(today, "Morning")
+        val first = logs.log(today, Portion(food = food, grams = 1.0), section)
+        logs.log(today, Portion(food = food, grams = 2.0), section)
+        val before = rowsOf(today)
+        val deleted = logs.getLog(first)!!
+
+        logs.deleteLog(first)
+        logs.restoreLog(deleted)
+
+        assertEquals(before, rowsOf(today))
+    }
+
+    @Test
+    fun sectionNamesAreSuggestedNewestFirst() = runTest {
+        val id = logs.addSection(yesterday, "Mornin")
+        logs.addSection(yesterday, "Evening")
+        logs.renameSection(id, "Morning")
+        logs.addSection(today, "Morning")
+
+        assertEquals(listOf("Morning", "Evening"), logs.observeSectionNames().first())
+        assertEquals(listOf("Morning"), logs.observeSectionNames(limit = 1).first())
+    }
+
+    private suspend fun rowsOf(date: LocalDate) =
+        logs.observeDay(date).first().let { day -> dayRows(day.entries, day.sections).map { it.key } }
 
     // Recents
 

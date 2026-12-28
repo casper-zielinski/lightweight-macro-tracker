@@ -53,9 +53,9 @@ sealed interface MealDetailTarget {
 /** Was mit einem [MealDetailTarget.Entry] passieren kann. */
 @Serializable
 sealed interface EntryPurpose {
-    /** Aus Add Food: für den Tag loggen oder zu "Your Meal" hinzufügen. */
+    /** Aus Add Food: für den Tag (und die Section) loggen oder zu "Your Meal" hinzufügen. */
     @Serializable
-    data class Log(val epochDay: Long) : EntryPurpose
+    data class Log(val epochDay: Long, val sectionId: Long? = null) : EntryPurpose
 
     @Serializable
     data object Add : EntryPurpose

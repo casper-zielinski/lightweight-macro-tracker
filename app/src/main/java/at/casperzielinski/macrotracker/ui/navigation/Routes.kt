@@ -7,8 +7,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute : NavKey
 
+/** Mit [sectionId] landet alles Geloggte in dieser Section. */
 @Serializable
-data class AddFoodRoute(val epochDay: Long) : NavKey
+data class AddFoodRoute(val epochDay: Long, val sectionId: Long? = null) : NavKey
 
 @Serializable
 data class MealDetailRoute(val target: MealDetailTarget) : NavKey

@@ -59,6 +59,8 @@ class AddFoodViewModel(
     private val mealRepository: MealRepository,
     private val logRepository: LogRepository,
     private val savedState: SavedStateHandle,
+    /** Hier landet alles Geloggte. Null: ohne Section. */
+    private val sectionId: Long? = null,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -96,7 +98,7 @@ class AddFoodViewModel(
     fun log(item: Item) {
         if (logJob?.isActive == true) return
         logJob = viewModelScope.launch {
-            logRepository.log(date, item)
+            logRepository.log(date, item, sectionId)
             loggedEvents.send(Unit)
             delay(DOUBLE_TAP_MILLIS)
         }
@@ -120,7 +122,7 @@ class AddFoodViewModel(
             val foods = foodRepository.observeFoods(includeHidden = true).first().associateBy { it.id }
             val item = saved.toItem(foods) ?: return@launch
             if (item is Meal && item.name != null) mealRepository.saveTemplate(item)
-            logRepository.log(date, item)
+            logRepository.log(date, item, sectionId)
             loggedEvents.send(Unit)
         }
     }
@@ -137,9 +139,9 @@ class AddFoodViewModel(
         /** So lange zählt ein weiterer Tipp auf das grüne Plus als versehentlicher Doppeltipp. */
         private const val DOUBLE_TAP_MILLIS = 1_000L
 
-        fun factory(container: AppContainer, date: LocalDate) = viewModelFactory {
+        fun factory(container: AppContainer, date: LocalDate, sectionId: Long? = null) = viewModelFactory {
             initializer {
-                AddFoodViewModel(date, container.foods, container.meals, container.logs, createSavedStateHandle())
+                AddFoodViewModel(date, container.foods, container.meals, container.logs, createSavedStateHandle(), sectionId)
             }
         }
     }

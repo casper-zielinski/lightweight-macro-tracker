@@ -10,7 +10,7 @@ Prioritäten: schnelles Eintragen (< 5 s, ca. 3 Taps) und genaue Werte (alles wi
 
 ## 2. Scope V1
 
-**Drin:** Foods anlegen, Meals bauen und benennen, Recents, Tagesübersicht mit Wochenleiste (auch Vorausplanen), Meal bearbeiten (Menge, Food editieren, Swap, hinzufügen), Homescreen-Widget.
+**Drin:** Foods anlegen, Meals bauen und benennen, Recents, Tagesübersicht mit Wochenleiste (auch Vorausplanen), Sections pro Tag, Meal bearbeiten (Menge, Food editieren, Swap, hinzufügen), Homescreen-Widget.
 
 Beim ersten Start legt die App einmalig häufig gegessene Foods und My Meals an (`data/seed/`, Werte sind Richtwerte und änderbar).
 
@@ -72,10 +72,15 @@ data class Meal(override val id: Long, override val name: String?, val portions:
     override val macros get() = portions.map { it.macros }.sum()
 }
 
-data class LogItem(val id: Long, val date: LocalDate, val loggedAt: Instant, val item: Item)
+data class LogItem(
+    val id: Long, val date: LocalDate, val loggedAt: Instant, val item: Item,
+    val sectionId: Long? = null, val position: Int = 0,
+)
 
-// Nicht gespeichert, wird aus den LogItems eines Datums gebaut
-data class DayLog(val date: LocalDate, val entries: List<LogItem>) {
+data class Section(val id: Long, val date: LocalDate, val name: String)
+
+// Nicht gespeichert, wird aus den LogItems und Sections eines Datums gebaut
+data class DayLog(val date: LocalDate, val entries: List<LogItem>, val sections: List<Section>) {
     val totalMacros get() = entries.map { it.item.macros }.sum()
 }
 ```
@@ -88,11 +93,15 @@ Regeln:
 - Foods, die schon verwendet wurden, werden beim Löschen nur ausgeblendet.
 - Beim Loggen wird das Item kopiert: Mengen-Änderungen und Swaps gelten nur für diesen Tag.
 - My Meals = Vorlagen (`isTemplate`) mit Namen. Bearbeiten von Home aus ändert den Log, aus My Meals die Vorlage.
+- Sections gehören zu genau einem Tag. Wird eine gelöscht, bleiben ihre Einträge ohne Section erhalten.
+- Datenbankänderungen brauchen immer eine Migration mit Test (`MigrationTest`), Backups alter Versionen bleiben importierbar.
 - Ein Meal per blauem Plus hinzufügen übernimmt seine Portionen in "Your Meal".
 
 ## 5. Screens & Workflows
 
 **Home:** Wochenleiste, Summen des gewählten Tages nur als Zahlen (kein Bogen, keine Balken), scrollbare Liste der Einträge (Food-Namen + Macros, ohne Uhrzeit und Mahlzeittyp), Plus-Button. Einträge per Swipe löschen, mit Undo.
+
+**Sections auf Home:** "Add section" unter der Liste, frühere Namen als Vorschläge. Oben stehen Einträge ohne Section, darunter die Sections mit kcal-Summe. Das Plus einer Section loggt direkt hinein, das Menü benennt um oder entfernt sie. Langer Druck und Ziehen sortiert: ein Eintrag allein (auch in andere Sections), eine Section mit allen Einträgen.
 
 **Add Food** (Tabs: Home / My Meals / Create, Suche über Meal- und Food-Namen):
 - Blaues Plus: in "Your Meal" legen. Grünes Plus: sofort loggen.

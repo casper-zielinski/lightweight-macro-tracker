@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.data.room
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -22,11 +23,27 @@ data class FoodEntity(
 )
 
 @Serializable
-@Entity(tableName = "logs", indices = [Index("epochDay"), Index("loggedAtMillis")])
+@Entity(tableName = "sections", indices = [Index("epochDay")])
+data class SectionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long,
+    val epochDay: Long,
+    val name: String,
+    val position: Int,
+)
+
+/** [sectionId] und [position] haben Standardwerte, weil sie in Backups der Version 1 fehlen. */
+@Serializable
+@Entity(
+    tableName = "logs",
+    foreignKeys = [ForeignKey(SectionEntity::class, ["id"], ["sectionId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("epochDay"), Index("loggedAtMillis"), Index("sectionId")],
+)
 data class LogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
     val epochDay: Long,
     val loggedAtMillis: Long,
+    val sectionId: Long? = null,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 /** Ohne [logId] ist das Meal eine Vorlage, sonst die Kopie in diesem Log. */

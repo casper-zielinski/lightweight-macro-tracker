@@ -7,11 +7,12 @@ import at.casperzielinski.macrotracker.data.room.LogEntity
 import at.casperzielinski.macrotracker.data.room.MacroDatabase
 import at.casperzielinski.macrotracker.data.room.MealEntity
 import at.casperzielinski.macrotracker.data.room.PortionEntity
+import at.casperzielinski.macrotracker.data.room.SectionEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 interface BackupRepository {
-    /** Alle Foods, Vorlagen und Logs als JSON. */
+    /** Alle Foods, Vorlagen, Logs und Sections als JSON. */
     suspend fun export(): String
 
     /**
@@ -31,13 +32,17 @@ private data class Backup(
     val logs: List<LogEntity>,
     val meals: List<MealEntity>,
     val portions: List<PortionEntity>,
+    /** Seit Version 2. */
+    val sections: List<SectionEntity> = emptyList(),
 ) {
     /** Was die Datenbank nicht selbst prüft, die App aber voraussetzt. */
     fun validate() {
-        require(version == CURRENT_VERSION) { "Unsupported version $version" }
+        require(version in 1..CURRENT_VERSION) { "Unsupported version $version" }
         require(foods.all { it.referenceGrams > 0 }) { "Food without reference amount" }
         require(portions.all { it.grams > 0 }) { "Portion without amount" }
         require(portions.all { (it.mealId == null) != (it.logId == null) }) { "Portion needs one owner" }
+        val sectionDays = sections.associate { it.id to it.epochDay }
+        require(logs.all { it.sectionId == null || sectionDays[it.sectionId] == it.epochDay }) { "Log in a section of another day" }
         val mealsWithPortions = portions.mapNotNull { it.mealId }.toSet()
         require(meals.all { it.id in mealsWithPortions }) { "Meal without portions" }
         val itemsPerLog = (portions.mapNotNull { it.logId } + meals.mapNotNull { it.logId }).groupingBy { it }.eachCount()
@@ -45,7 +50,7 @@ private data class Backup(
     }
 
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
     }
 }
 
@@ -55,7 +60,7 @@ class RoomBackupRepository(private val database: MacroDatabase) : BackupReposito
 
     override suspend fun export(): String {
         val backup = database.withTransaction {
-            Backup(Backup.CURRENT_VERSION, dao.foods(), dao.logs(), dao.meals(), dao.portions())
+            Backup(Backup.CURRENT_VERSION, dao.foods(), dao.logs(), dao.meals(), dao.portions(), dao.sections())
         }
         return json.encodeToString(backup)
     }
@@ -67,6 +72,7 @@ class RoomBackupRepository(private val database: MacroDatabase) : BackupReposito
             database.withTransaction {
                 dao.clear()
                 dao.insertFoods(backup.foods)
+                dao.insertSections(backup.sections)
                 dao.insertLogs(backup.logs)
                 dao.insertMeals(backup.meals)
                 dao.insertPortions(backup.portions)
