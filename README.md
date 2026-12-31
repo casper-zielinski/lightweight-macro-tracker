@@ -26,7 +26,7 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
-Vercel baut die Web App bei jedem Push auf `main` (`vercel.json`).
+Vercel baut die Web App bei jedem Push auf `main`.
 
 Eigene Daten aus der Android-App: dort im Menü Export, in der Web App im Menü Import.
 
