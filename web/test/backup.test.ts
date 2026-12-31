@@ -67,13 +67,23 @@ test('export and import give the same data', async () => {
   expect(await snapshot()).toEqual(before)
 })
 
+test('uuids and the origin survive', async () => {
+  await importBackup(db, JSON.stringify(fromApp()))
+  const web = await db.log('2026-12-31', (await db.meals.toArray())[0]!)
+  const ids = async () => [await db.foods.toCollection().primaryKeys(), await db.logs.toCollection().primaryKeys()]
+  const before = await ids()
+  await importBackup(db, await exportBackup(db))
+  expect(await ids()).toEqual(before)
+  expect((await db.logs.get(web))?.source).toBe('WEB')
+})
+
 test('exports only fields the app knows', async () => {
   await importBackup(db, JSON.stringify(fromApp()))
   const file = JSON.parse(await exportBackup(db))
   const keys = (rows: object[]) => [...new Set(rows.flatMap((r) => Object.keys(r)))].sort()
   expect(Object.keys(file).sort()).toEqual(['foods', 'logs', 'meals', 'portions', 'sections', 'version'])
-  expect(keys(file.foods)).toEqual(['carbsG', 'fatG', 'id', 'isHidden', 'kcal', 'name', 'proteinG', 'referenceGrams'])
-  expect(keys(file.logs)).toEqual(['epochDay', 'id', 'loggedAtMillis', 'position', 'sectionId'])
+  expect(keys(file.foods)).toEqual(['carbsG', 'fatG', 'id', 'isHidden', 'kcal', 'name', 'proteinG', 'referenceGrams', 'uuid'])
+  expect(keys(file.logs)).toEqual(['epochDay', 'id', 'loggedAtMillis', 'position', 'sectionId', 'source', 'uuid'])
   expect(keys(file.meals)).toEqual(['id', 'logId', 'name'])
   expect(keys(file.portions)).toEqual(['foodId', 'grams', 'id', 'logId', 'mealId', 'position'])
   expect(keys(file.sections)).toEqual(['epochDay', 'id', 'name', 'position'])
@@ -82,7 +92,8 @@ test('exports only fields the app knows', async () => {
 test.each([
   ['no JSON', () => 'hello'],
   ['another JSON', () => '[]'],
-  ['a newer version', () => JSON.stringify({ ...fromApp(), version: 3 })],
+  ['a newer version', () => JSON.stringify({ ...fromApp(), version: 4 })],
+  ['a broken uuid', () => JSON.stringify({ ...fromApp(), foods: [{ ...food(4, 'Oats'), uuid: 'x' }, food(9, 'Milk')] })],
   ['an unknown food', () => JSON.stringify({ ...fromApp(), foods: [food(4, 'Oats')] })],
   ['a log without item', () => JSON.stringify({ ...fromApp(), portions: fromApp().portions.slice(0, 3) })],
   ['a meal without portions', () => JSON.stringify({ ...fromApp(), meals: [...fromApp().meals, { id: 3, name: 'x', logId: null }] })],

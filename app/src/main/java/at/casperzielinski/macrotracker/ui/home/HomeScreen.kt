@@ -88,6 +88,11 @@ import at.casperzielinski.macrotracker.ui.components.roundedCarbs
 import at.casperzielinski.macrotracker.ui.components.roundedFat
 import at.casperzielinski.macrotracker.ui.components.roundedKcal
 import at.casperzielinski.macrotracker.ui.components.roundedProtein
+import at.casperzielinski.macrotracker.ui.sync.NewOnlineBanner
+import at.casperzielinski.macrotracker.ui.sync.SourceIcon
+import at.casperzielinski.macrotracker.ui.sync.SyncCallbacks
+import at.casperzielinski.macrotracker.ui.sync.SyncSheet
+import at.casperzielinski.macrotracker.ui.sync.syncViewModel
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -106,13 +111,18 @@ fun HomeRouteScreen(
     val context = LocalContext.current
     val viewModel = viewModel<HomeViewModel>(factory = HomeViewModel.factory(context.appContainer))
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sync = syncViewModel()
+    val syncState by sync.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val deletedMessage = stringResource(R.string.message_entry_deleted)
     val undoLabel = stringResource(R.string.action_undo)
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         viewModel.refreshToday()
+        sync.checkQuietly()
     }
+
+    LaunchedEffect(state.selectedDate) { sync.selectDay(state.selectedDate) }
 
     LaunchedEffect(viewModel) {
         viewModel.deleted.collectLatest { deletedItem ->
@@ -143,8 +153,29 @@ fun HomeRouteScreen(
         onRenameSection = { section, name -> viewModel.renameSection(section.id, name) },
         onDeleteSection = { viewModel.deleteSection(it.id) },
         onArrange = viewModel::arrange,
+        newOnlineCount = syncState.newCount,
+        onOpenSync = sync::open,
         topBarActions = topBarActions,
     )
+    if (syncState.isOpen) {
+        SyncSheet(
+            state = syncState,
+            callbacks = SyncCallbacks(
+                onSendCode = sync::sendCode,
+                onSignIn = sync::signIn,
+                onUseOtherEmail = sync::useOtherEmail,
+                onSignOut = sync::signOut,
+                onCheck = sync::checkAgain,
+                onToggle = sync::toggle,
+                onAdd = sync::addSelected,
+                onUndo = sync::undoAdd,
+                onHide = sync::hideUnselected,
+                onUpload = sync::upload,
+                onSelectDay = viewModel::selectDate,
+            ),
+            onDismiss = sync::close,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -164,6 +195,8 @@ fun HomeScreen(
     onRenameSection: (Section, String) -> Unit = { _, _ -> },
     onDeleteSection: (Section) -> Unit = {},
     onArrange: (List<DayRow>) -> Unit = {},
+    newOnlineCount: Int = 0,
+    onOpenSync: () -> Unit = {},
     topBarActions: @Composable () -> Unit = {},
 ) {
     val macroColors = MacroTrackerTheme.macroColors
@@ -197,6 +230,8 @@ fun HomeScreen(
                         text = state.selectedDate.format(HeaderMonthYearFormatter),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 actions = {
@@ -269,6 +304,12 @@ fun HomeScreen(
             ) {
                 item(key = "summary") {
                     DaySummaryCard(macros = state.totalMacros)
+                }
+
+                if (newOnlineCount > 0) {
+                    item(key = "new_online") {
+                        NewOnlineBanner(newOnlineCount, onOpenSync, Modifier.animateItem())
+                    }
                 }
 
                 item(key = "meals_header") {
@@ -646,13 +687,17 @@ private fun LogEntryCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                SourceIcon(entry.source)
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,

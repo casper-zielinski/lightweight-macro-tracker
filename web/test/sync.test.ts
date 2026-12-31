@@ -159,9 +159,15 @@ test('each account has its own state', async () => {
 })
 
 test('an imported phone backup is not offered for upload', async () => {
+  const id = await logFood(web, 'Honey')
+  await web.logs.update(id, { source: 'PHONE' })
+  await importBackup(web, await exportBackup(web))
+  expect(await kinds(web)).toEqual([])
+})
+
+test('items from a backup are the same items online', async () => {
   await logFood(web, 'Honey')
   await uploadAll(web)
   await importBackup(web, await exportBackup(web))
-  expect(await kinds(web)).toEqual([])
-  expect(await sync.findNew(web, ME, remote)).toHaveLength(1)
+  expect(await sync.findNew(web, ME, remote)).toEqual([])
 })

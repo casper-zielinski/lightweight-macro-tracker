@@ -167,4 +167,57 @@
     <string name="dino_inferno">Inferno</string>
     <string name="dino_eclipse">Eclipse</string>
     <string name="dino_king_rex">King Rex</string>
+
+    <string name="sync_open">Sync</string>
+    <plurals name="sync_open_new">
+        <item quantity="one">Sync, %1$d new item</item>
+        <item quantity="other">Sync, %1$d new items</item>
+    </plurals>
+    <plurals name="sync_banner">
+        <item quantity="one">%1$d new item online</item>
+        <item quantity="other">%1$d new items online</item>
+    </plurals>
+    <string name="sync_review">Review</string>
+    <string name="sync_title_day">Sync %1$s</string>
+    <string name="sync_new_title">New online</string>
+    <string name="sync_new_text">Selected items are added below what you already logged. Nothing gets replaced.</string>
+    <string name="sync_new_none">Nothing new for this day.</string>
+    <string name="sync_loading">Checking…</string>
+    <string name="sync_not_checked">Not checked yet.</string>
+    <string name="sync_check">Check again</string>
+    <string name="sync_add">Add to my log</string>
+    <string name="sync_hide">Hide unselected</string>
+    <string name="sync_other_days">New on other days</string>
+    <string name="sync_day_count">%1$s (%2$d)</string>
+    <plurals name="sync_added">
+        <item quantity="one">%1$d item added</item>
+        <item quantity="other">%1$d items added</item>
+    </plurals>
+    <string name="sync_pending_title">Only on this phone</string>
+    <string name="sync_pending_text">Upload new and changed items to get them in the web app.</string>
+    <string name="sync_pending_none">Everything from this day is uploaded.</string>
+    <string name="sync_upload">Upload</string>
+    <string name="sync_kind_changed">Changed</string>
+    <string name="sync_kind_deleted">Deleted here, will be deleted online</string>
+    <string name="sync_item_macros">%1$d cal · P %2$d · C %3$d · F %4$d</string>
+    <string name="source_phone">Logged on this phone</string>
+    <string name="source_web">Logged in the web app</string>
+
+    <string name="account_title">Sign in to sync</string>
+    <string name="account_text">Get items from the web app and upload what you log here. Everything else works without an account.</string>
+    <string name="account_code_text">We sent an email to %1$s. Enter the code from it.</string>
+    <string name="account_email">Email</string>
+    <string name="account_code">Code</string>
+    <string name="account_send">Send code</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_other_email">Use another email</string>
+    <string name="account_sign_out">Sign out</string>
+
+    <string name="sync_error_offline">No connection. Try again later, nothing was lost.</string>
+    <string name="sync_error_email">Enter a valid email address.</string>
+    <string name="sync_error_email_blocked">Emails can\'t be sent to this address yet.</string>
+    <string name="sync_error_rate">Too many emails right now. Try again later.</string>
+    <string name="sync_error_code">This code is wrong or has expired.</string>
+    <string name="sync_error_signed_out">You were signed out. Sign in again.</string>
+    <string name="sync_error_other">That didn\'t work. Try again, nothing was lost.</string>
 </resources>
