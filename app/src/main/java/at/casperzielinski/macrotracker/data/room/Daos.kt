@@ -79,6 +79,9 @@ interface LogDao {
     @Query("SELECT * FROM logs ORDER BY loggedAtMillis DESC, id DESC LIMIT :limit")
     fun observeLatest(limit: Int): Flow<List<LogWithItem>>
 
+    @Query("SELECT epochDay, MAX(loggedAtMillis) AS lastLoggedAtMillis FROM logs GROUP BY epochDay ORDER BY epochDay")
+    fun observeLoggedDays(): Flow<List<LoggedDayRow>>
+
     @Transaction
     @Query("SELECT * FROM logs WHERE id = :id")
     suspend fun get(id: Long): LogWithItem?

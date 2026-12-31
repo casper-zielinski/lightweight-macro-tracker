@@ -7,6 +7,7 @@ import at.casperzielinski.macrotracker.domain.FoodRepository
 import at.casperzielinski.macrotracker.domain.Item
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.LogRepository
+import at.casperzielinski.macrotracker.domain.LoggedDay
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.Portion
@@ -88,6 +89,10 @@ class FakeRepository(private val clock: Clock = Clock.systemUTC()) :
             .filterNot { (it.item as? Portion)?.food?.id in state.hiddenFoodIds }
             .distinctBy { it.item.contentKey }
             .take(limit)
+    }
+
+    override fun observeLoggedDays(): Flow<List<LoggedDay>> = state.map { state ->
+        state.logs.values.groupBy { it.date }.toSortedMap().map { (date, logs) -> LoggedDay(date, logs.maxOf { it.loggedAt }) }
     }
 
     override suspend fun getLog(id: Long): LogItem? = state.value.logsInOrder().find { it.id == id }

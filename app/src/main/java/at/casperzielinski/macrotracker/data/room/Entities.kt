@@ -99,4 +99,6 @@ data class LogWithItem(
     val portion: PortionWithFood?,
 )
 
+data class LoggedDayRow(val epochDay: Long, val lastLoggedAtMillis: Long)
+
 data class LastUsedGrams(val foodId: Long, val grams: Double, val loggedAtMillis: Long)

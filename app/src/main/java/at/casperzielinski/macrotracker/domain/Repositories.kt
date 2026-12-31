@@ -39,6 +39,9 @@ interface LogRepository {
     /** Zuletzt geloggt zuerst, gleiche Items nur einmal, ohne gelöschte Foods. */
     fun observeRecents(limit: Int = 50): Flow<List<LogItem>>
 
+    /** Alle Tage mit mindestens einem Eintrag, auch künftige. */
+    fun observeLoggedDays(): Flow<List<LoggedDay>>
+
     suspend fun getLog(id: Long): LogItem?
 
     /** Loggt eine Kopie von [item]. Gibt es [sectionId] an dem Tag nicht, dann ohne Section. Gibt die Id des LogItems zurück. */
