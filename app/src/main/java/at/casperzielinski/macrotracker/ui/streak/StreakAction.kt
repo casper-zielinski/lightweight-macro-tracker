@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import at.casperzielinski.macrotracker.R
 import at.casperzielinski.macrotracker.appContainer
-import at.casperzielinski.macrotracker.domain.GolemForm
+import at.casperzielinski.macrotracker.domain.DinoStage
 import at.casperzielinski.macrotracker.domain.Streak
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 
@@ -71,7 +71,7 @@ fun StreakActionContent(streak: Streak, onReset: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.clearAndSetSemantics { contentDescription = label },
         ) {
-            GolemHead(streak.form)
+            DinoHead(streak.stage)
             Spacer(Modifier.width(6.dp))
             Text(
                 text = streak.days.toString(),
@@ -114,14 +114,14 @@ private fun StreakDialog(streak: Streak, onReset: () -> Unit, onDismiss: () -> U
 
 @Composable
 private fun StreakDialogContent(streak: Streak, onReset: () -> Unit, onDismiss: () -> Unit) {
-    val form = streak.form
-    val accent = Color(form.art.glow)
+    val stage = streak.stage
+    val accent = Color(stage.art.accent)
 
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GolemScene(form, Modifier.fillMaxWidth())
+        DinoScene(stage, Modifier.fillMaxWidth())
         Column(
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -135,17 +135,17 @@ private fun StreakDialogContent(streak: Streak, onReset: () -> Unit, onDismiss: 
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = stringResource(R.string.streak_form, stringResource(form.label)),
+                    text = stringResource(stage.label),
                     style = MaterialTheme.typography.titleMedium,
                     color = accent,
                 )
             }
-            FormSteps(form, accent)
+            StageSteps(stage, accent)
             Text(
-                text = form.next?.let { next ->
+                text = stage.next?.let { next ->
                     val left = next.fromDay - streak.days
-                    pluralStringResource(R.plurals.streak_next_form, left, stringResource(next.label), left)
-                } ?: stringResource(R.string.streak_final_form),
+                    pluralStringResource(R.plurals.streak_next_stage, left, stringResource(next.label), left)
+                } ?: stringResource(R.string.streak_final_stage),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -171,17 +171,17 @@ private fun StreakDialogContent(streak: Streak, onReset: () -> Unit, onDismiss: 
     }
 }
 
-/** Ein Balken je Form, erreichte leuchten. */
+/** Ein Balken je Stufe, erreichte leuchten. */
 @Composable
-private fun FormSteps(form: GolemForm, accent: Color) {
+private fun StageSteps(stage: DinoStage, accent: Color) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        GolemForm.entries.forEach { step ->
+        DinoStage.entries.forEach { step ->
             Box(
                 Modifier
                     .weight(1f)
                     .height(8.dp)
                     .background(
-                        color = if (step <= form) accent else MaterialTheme.colorScheme.outline,
+                        color = if (step <= stage) accent else MaterialTheme.colorScheme.outline,
                         shape = RoundedCornerShape(4.dp),
                     ),
             )
@@ -204,19 +204,19 @@ private fun ResetStreakDialog(days: Int, onConfirm: () -> Unit, onDismiss: () ->
     )
 }
 
-private val GolemForm.label: Int
+private val DinoStage.label: Int
     get() = when (this) {
-        GolemForm.Stone -> R.string.golem_stone
-        GolemForm.Ember -> R.string.golem_ember
-        GolemForm.Magma -> R.string.golem_magma
-        GolemForm.Storm -> R.string.golem_storm
-        GolemForm.Crystal -> R.string.golem_crystal
-        GolemForm.Frost -> R.string.golem_frost
-        GolemForm.Tide -> R.string.golem_tide
-        GolemForm.Sand -> R.string.golem_sand
-        GolemForm.Aurora -> R.string.golem_aurora
-        GolemForm.Eclipse -> R.string.golem_eclipse
-        GolemForm.Star -> R.string.golem_star
+        DinoStage.Hatchling -> R.string.dino_hatchling
+        DinoStage.Nestling -> R.string.dino_nestling
+        DinoStage.Sprinter -> R.string.dino_sprinter
+        DinoStage.Hunter -> R.string.dino_hunter
+        DinoStage.Brawler -> R.string.dino_brawler
+        DinoStage.Alpha -> R.string.dino_alpha
+        DinoStage.Thunder -> R.string.dino_thunder
+        DinoStage.Titan -> R.string.dino_titan
+        DinoStage.Inferno -> R.string.dino_inferno
+        DinoStage.Eclipse -> R.string.dino_eclipse
+        DinoStage.KingRex -> R.string.dino_king_rex
     }
 
 @Preview

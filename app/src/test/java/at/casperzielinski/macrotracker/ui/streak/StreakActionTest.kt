@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import at.casperzielinski.macrotracker.domain.GolemForm
+import at.casperzielinski.macrotracker.domain.DinoStage
 import at.casperzielinski.macrotracker.domain.Streak
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
 import org.junit.Assert.assertEquals
@@ -41,8 +41,8 @@ class StreakActionTest {
 
         composeRule.onNodeWithContentDescription("Streak: 23 days").performClick()
         composeRule.onNodeWithText("23 days").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Magma form").assertExists()
-        composeRule.onNodeWithText("Storm form in 7 days").assertExists()
+        composeRule.onNodeWithText("Sprinter").assertExists()
+        composeRule.onNodeWithText("Hunter in 7 days").assertExists()
 
         composeRule.onNodeWithText("Reset streak").performScrollTo().performClick()
         composeRule.onNodeWithText("Cancel").performClick()
@@ -52,11 +52,11 @@ class StreakActionTest {
         composeRule.onNodeWithText("Reset").performClick()
         assertEquals(1, resets)
         composeRule.onNodeWithText("0 days").assertExists()
-        composeRule.onNodeWithText("Stone form").assertExists()
+        composeRule.onNodeWithText("Hatchling").assertExists()
         composeRule.onNodeWithText("Reset streak").assertIsNotEnabled()
 
         composeRule.onNodeWithText("Close").performScrollTo().performClick()
-        composeRule.onNodeWithText("Stone form").assertDoesNotExist()
+        composeRule.onNodeWithText("Hatchling").assertDoesNotExist()
     }
 
     @Test
@@ -69,16 +69,16 @@ class StreakActionTest {
     }
 
     @Test
-    fun everyFormCanBeDrawn() {
-        var form by mutableStateOf(GolemForm.Stone)
+    fun everyStageCanBeDrawn() {
+        var stage by mutableStateOf(DinoStage.Hatchling)
         composeRule.setContent {
             Column {
-                GolemScene(form)
-                GolemHead(form)
+                DinoScene(stage)
+                DinoHead(stage)
             }
         }
-        GolemForm.entries.forEach {
-            form = it
+        DinoStage.entries.forEach {
+            stage = it
             composeRule.waitForIdle()
         }
     }
@@ -86,12 +86,12 @@ class StreakActionTest {
     /** Ein Tippfehler in den Pfaden würde sonst erst an Tag 240 auffallen. */
     @Test
     fun everyPathIsValid() {
-        GolemForm.entries.map { it.art }.forEach { art ->
-            val build = art.build
-            val paths = (art.scene + art.crest + art.onBody + art.behind + art.inFront).map { it.path } +
-                (build.legs + build.body + build.arms).map { it.path } +
-                listOf(build.shadow, build.cracks, build.armCracks, build.core, build.eyes)
-            paths.forEach { assertTrue(it, PathParser().parsePathString(it).toNodes().size > 1) }
-        }
+        val body = with(Rex) { legFar + tail + torso + mouth + jaw + skull + legNear + spikes }.map { it.path } +
+            listOf(Rex.ARM, Rex.BROW, Rex.SCARS_NECK, Rex.SCARS_BODY, BOLTS, RAYS, SPEED_LINES)
+        val shapes = Rex.youngEye + Rex.grownEye +
+            with(Hatchling) { this.body + head + eyes + cap + shell } +
+            DinoStage.entries.map { it.art }.flatMap { it.scene + it.pulsing + it.inFront }
+
+        (body + shapes.map { it.path }).forEach { assertTrue(it, PathParser().parsePathString(it).toNodes().size > 1) }
     }
 }

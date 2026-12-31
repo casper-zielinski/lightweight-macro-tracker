@@ -5,25 +5,25 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
-/** Formen des Golems und ab welcher Streak er sie erreicht. */
-enum class GolemForm(val fromDay: Int) {
-    Stone(0),
-    Ember(3),
-    Magma(14),
-    Storm(30),
-    Crystal(60),
-    Frost(90),
-    Tide(130),
-    Sand(180),
-    Aurora(240),
+/** Wachstumsstufen des Dinos und ab welcher Streak er sie erreicht. */
+enum class DinoStage(val fromDay: Int) {
+    Hatchling(0),
+    Nestling(3),
+    Sprinter(14),
+    Hunter(30),
+    Brawler(60),
+    Alpha(90),
+    Thunder(130),
+    Titan(180),
+    Inferno(240),
     Eclipse(300),
-    Star(366),
+    KingRex(366),
     ;
 
-    val next: GolemForm? get() = entries.getOrNull(ordinal + 1)
+    val next: DinoStage? get() = entries.getOrNull(ordinal + 1)
 
     companion object {
-        fun of(days: Int): GolemForm = entries.last { days >= it.fromDay }
+        fun of(days: Int): DinoStage = entries.last { days >= it.fromDay }
     }
 }
 
@@ -31,7 +31,7 @@ enum class GolemForm(val fromDay: Int) {
 data class LoggedDay(val date: LocalDate, val lastLoggedAt: Instant)
 
 data class Streak(val days: Int = 0, val isTodayLogged: Boolean = false) {
-    val form: GolemForm get() = GolemForm.of(days)
+    val stage: DinoStage get() = DinoStage.of(days)
 }
 
 /** Wann die Streak zuletzt von Hand zurückgesetzt wurde. */
