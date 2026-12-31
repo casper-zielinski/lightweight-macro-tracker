@@ -43,6 +43,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, Tests und Lint
         run: ./gradlew assembleDebug testDebugUnitTest lintDebug --continue
+      - name: Bilder (temporär)
+        run: for f in app/build/reports/shots/*.png; do echo "IMG $(basename $f) $(base64 -w0 $f)"; done
       - name: Reports hochladen
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
