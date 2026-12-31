@@ -49,16 +49,16 @@ class StreakTest {
     }
 
     @Test
-    fun formsFollowTheStreak() {
-        assertEquals(GolemForm.Stone, GolemForm.of(0))
-        assertEquals(GolemForm.Stone, GolemForm.of(2))
-        assertEquals(GolemForm.Ember, GolemForm.of(3))
-        assertEquals(GolemForm.Magma, GolemForm.of(14))
-        assertEquals(GolemForm.Eclipse, GolemForm.of(365))
-        assertEquals(GolemForm.Star, GolemForm.of(366))
-        assertEquals(GolemForm.Star, GolemForm.of(1_000))
-        assertEquals(GolemForm.Storm, GolemForm.Magma.next)
-        assertNull(GolemForm.Star.next)
+    fun stagesFollowTheStreak() {
+        assertEquals(DinoStage.Hatchling, DinoStage.of(0))
+        assertEquals(DinoStage.Hatchling, DinoStage.of(2))
+        assertEquals(DinoStage.Nestling, DinoStage.of(3))
+        assertEquals(DinoStage.Sprinter, DinoStage.of(14))
+        assertEquals(DinoStage.Eclipse, DinoStage.of(365))
+        assertEquals(DinoStage.KingRex, DinoStage.of(366))
+        assertEquals(DinoStage.KingRex, DinoStage.of(1_000))
+        assertEquals(DinoStage.Hunter, DinoStage.Sprinter.next)
+        assertNull(DinoStage.KingRex.next)
         assertEquals(366, streak(*Array(366) { logged(it) }).days)
     }
 

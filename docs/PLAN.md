@@ -103,11 +103,11 @@ Regeln:
 
 **Sections auf Home:** "Add section" unter der Liste, frühere Namen als Vorschläge. Oben stehen Einträge ohne Section, darunter die Sections mit kcal-Summe. Das Plus einer Section loggt direkt hinein, das Menü benennt um oder entfernt sie. Langer Druck und Ziehen sortiert: ein Eintrag allein (auch in andere Sections), eine Section mit allen Einträgen.
 
-**Streak:** Kopf mit Zahl in der TopBar von Home, Tippen öffnet das Modal mit dem Golem.
+**Streak:** Kopf mit Zahl in der TopBar von Home, Tippen öffnet das Modal mit dem Dino.
 - Jeder Tag mit mindestens einem Eintrag zählt, ein Tag ohne setzt auf 0. Solange heute noch läuft, bricht nichts ab.
 - Nachgetragene Tage zählen, vorausgeplante erst, wenn sie da sind.
 - Reset nur nach Rückfrage. Danach zählt, was ab diesem Moment für heute oder später geloggt wird. Der Reset ist nicht im Backup.
-- 11 Formen ab Tag 0, 3, 14, 30, 60, 90, 130, 180, 240, 300 und 366 (`GolemForm`). Die Zeichnungen sind eigene Vektordaten in `GolemArt.kt`.
+- Der Dino wächst in 11 Stufen ab Tag 0, 3, 14, 30, 60, 90, 130, 180, 240, 300 und 366 (`DinoStage`), vom Ei bis zum T-Rex. Die Zeichnungen sind eigene Vektordaten in `DinoArt.kt`.
 
 **Add Food** (Tabs: Home / My Meals / Create, Suche über Meal- und Food-Namen):
 - Blaues Plus: in "Your Meal" legen. Grünes Plus: sofort loggen.
