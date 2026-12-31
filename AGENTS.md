@@ -8,6 +8,8 @@ Vor jeder Aufgabe lesen: `docs/PLAN.md` (verbindlich) und das zugehörige GitHub
 Kotlin, Jetpack Compose, Material 3 (dunkel), MVVM, Room, Coroutines/Flow, Glance, manuelle DI.
 Ein Modul `app`, Package `at.casperzielinski.macrotracker`, minSdk 26.
 
+Web App im Ordner `web/`: React, TypeScript, Vite, Dexie (IndexedDB). Gleiche Regeln, Texte Englisch direkt im Code.
+
 ## Harte Regeln
 - Offline-first: Room ist die Datenquelle der App. Ohne Account und ohne Netz funktioniert alles außer dem Sync.
 - Internet nur für Login und Supabase-Sync (`docs/PLAN.md`, Abschnitt 10). Einzige erlaubte Permission: `INTERNET`. Kein Tracking.
@@ -19,6 +21,7 @@ Ein Modul `app`, Package `at.casperzielinski.macrotracker`, minSdk 26.
 - Composables bekommen State und Callbacks, keine Repositories.
 
 ## Supabase
+- Skill `supabase` lesen, bevor etwas an Datenbank, Login oder Sync gebaut wird.
 - RLS auf jeder Tabelle: Nutzer sehen und ändern nur eigene Zeilen.
 - In App und Repo (public) nur der Publishable Key, nie ein Secret Key oder `service_role`.
 - Schemaänderungen nur als Migration in `supabase/migrations/`, nicht direkt in der Datenbank.
@@ -28,6 +31,7 @@ Ein Modul `app`, Package `at.casperzielinski.macrotracker`, minSdk 26.
 - Build: `./gradlew assembleDebug`
 - Tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`
+- Web App (in `web/`): `npm install`, `npm run dev`, `npm test`, `npm run build`
 
 ## Workflow
 Git-Ablauf und Commit-Format stehen verbindlich in `docs/COMMIT_FLOW.md`:

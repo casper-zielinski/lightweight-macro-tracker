@@ -1,0 +1,912 @@
+{
+  "version": 2,
+  "foods": [
+    {
+      "id": 1,
+      "name": "Dark chocolate 70%",
+      "referenceGrams": 100,
+      "kcal": 570,
+      "proteinG": 9,
+      "carbsG": 34,
+      "fatG": 42,
+      "isHidden": false
+    },
+    {
+      "id": 2,
+      "name": "Pork fillet (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 120,
+      "proteinG": 21,
+      "carbsG": 0,
+      "fatG": 3.5,
+      "isHidden": false
+    },
+    {
+      "id": 3,
+      "name": "Skyr, plain",
+      "referenceGrams": 100,
+      "kcal": 63,
+      "proteinG": 11,
+      "carbsG": 4,
+      "fatG": 0.2,
+      "isHidden": false
+    },
+    {
+      "id": 4,
+      "name": "Egg (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 143,
+      "proteinG": 12.6,
+      "carbsG": 0.7,
+      "fatG": 9.5,
+      "isHidden": false
+    },
+    {
+      "id": 5,
+      "name": "Peanut butter",
+      "referenceGrams": 100,
+      "kcal": 610,
+      "proteinG": 26,
+      "carbsG": 12,
+      "fatG": 50,
+      "isHidden": false
+    },
+    {
+      "id": 6,
+      "name": "Tomato",
+      "referenceGrams": 100,
+      "kcal": 18,
+      "proteinG": 0.9,
+      "carbsG": 2.7,
+      "fatG": 0.2,
+      "isHidden": false
+    },
+    {
+      "id": 7,
+      "name": "Chia seeds",
+      "referenceGrams": 100,
+      "kcal": 486,
+      "proteinG": 17,
+      "carbsG": 8,
+      "fatG": 31,
+      "isHidden": false
+    },
+    {
+      "id": 8,
+      "name": "Whey protein powder",
+      "referenceGrams": 100,
+      "kcal": 380,
+      "proteinG": 76,
+      "carbsG": 8,
+      "fatG": 5,
+      "isHidden": false
+    },
+    {
+      "id": 9,
+      "name": "Flax seeds",
+      "referenceGrams": 100,
+      "kcal": 534,
+      "proteinG": 18,
+      "carbsG": 2,
+      "fatG": 42,
+      "isHidden": false
+    },
+    {
+      "id": 10,
+      "name": "Mushrooms (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 22,
+      "proteinG": 3.1,
+      "carbsG": 1,
+      "fatG": 0.3,
+      "isHidden": false
+    },
+    {
+      "id": 11,
+      "name": "Oats (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 372,
+      "proteinG": 13.5,
+      "carbsG": 58.7,
+      "fatG": 7,
+      "isHidden": false
+    },
+    {
+      "id": 12,
+      "name": "Beetroot juice",
+      "referenceGrams": 100,
+      "kcal": 42,
+      "proteinG": 1,
+      "carbsG": 9,
+      "fatG": 0,
+      "isHidden": false
+    },
+    {
+      "id": 13,
+      "name": "Spinach (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 23,
+      "proteinG": 2.9,
+      "carbsG": 1.4,
+      "fatG": 0.4,
+      "isHidden": false
+    },
+    {
+      "id": 14,
+      "name": "Onion (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 40,
+      "proteinG": 1.1,
+      "carbsG": 7.6,
+      "fatG": 0.1,
+      "isHidden": false
+    },
+    {
+      "id": 15,
+      "name": "Chicken breast (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 120,
+      "proteinG": 22.5,
+      "carbsG": 0,
+      "fatG": 2.6,
+      "isHidden": false
+    },
+    {
+      "id": 16,
+      "name": "Milk 1.6%",
+      "referenceGrams": 100,
+      "kcal": 47,
+      "proteinG": 3.4,
+      "carbsG": 4.9,
+      "fatG": 1.6,
+      "isHidden": false
+    },
+    {
+      "id": 17,
+      "name": "White rice (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 360,
+      "proteinG": 6.8,
+      "carbsG": 79,
+      "fatG": 0.7,
+      "isHidden": false
+    },
+    {
+      "id": 18,
+      "name": "Ribeye steak (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 240,
+      "proteinG": 19,
+      "carbsG": 0,
+      "fatG": 18,
+      "isHidden": false
+    },
+    {
+      "id": 19,
+      "name": "Rice cakes",
+      "referenceGrams": 100,
+      "kcal": 387,
+      "proteinG": 8,
+      "carbsG": 81,
+      "fatG": 2.8,
+      "isHidden": false
+    },
+    {
+      "id": 20,
+      "name": "Low-fat quark (Magertopfen)",
+      "referenceGrams": 100,
+      "kcal": 67,
+      "proteinG": 12,
+      "carbsG": 4,
+      "fatG": 0.2,
+      "isHidden": false
+    },
+    {
+      "id": 21,
+      "name": "Cacao powder",
+      "referenceGrams": 100,
+      "kcal": 355,
+      "proteinG": 20,
+      "carbsG": 12,
+      "fatG": 21,
+      "isHidden": false
+    },
+    {
+      "id": 22,
+      "name": "Red bell pepper",
+      "referenceGrams": 100,
+      "kcal": 31,
+      "proteinG": 1,
+      "carbsG": 4.2,
+      "fatG": 0.3,
+      "isHidden": false
+    },
+    {
+      "id": 23,
+      "name": "Honey",
+      "referenceGrams": 100,
+      "kcal": 304,
+      "proteinG": 0.3,
+      "carbsG": 82,
+      "fatG": 0,
+      "isHidden": false
+    },
+    {
+      "id": 24,
+      "name": "Mixed vegetables (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 50,
+      "proteinG": 2.5,
+      "carbsG": 6.5,
+      "fatG": 0.5,
+      "isHidden": false
+    },
+    {
+      "id": 25,
+      "name": "Milk 0.9%",
+      "referenceGrams": 100,
+      "kcal": 41,
+      "proteinG": 3.4,
+      "carbsG": 4.9,
+      "fatG": 0.9,
+      "isHidden": false
+    },
+    {
+      "id": 26,
+      "name": "Raspberries, frozen",
+      "referenceGrams": 100,
+      "kcal": 52,
+      "proteinG": 1.2,
+      "carbsG": 5.4,
+      "fatG": 0.7,
+      "isHidden": false
+    },
+    {
+      "id": 27,
+      "name": "Berry mix, frozen",
+      "referenceGrams": 100,
+      "kcal": 50,
+      "proteinG": 1,
+      "carbsG": 8.5,
+      "fatG": 0.4,
+      "isHidden": false
+    },
+    {
+      "id": 28,
+      "name": "Sweet potato (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 86,
+      "proteinG": 1.6,
+      "carbsG": 17.1,
+      "fatG": 0.1,
+      "isHidden": false
+    },
+    {
+      "id": 29,
+      "name": "Olive oil",
+      "referenceGrams": 100,
+      "kcal": 884,
+      "proteinG": 0,
+      "carbsG": 0,
+      "fatG": 100,
+      "isHidden": false
+    },
+    {
+      "id": 30,
+      "name": "Banana, peeled",
+      "referenceGrams": 100,
+      "kcal": 89,
+      "proteinG": 1.1,
+      "carbsG": 20.2,
+      "fatG": 0.3,
+      "isHidden": false
+    },
+    {
+      "id": 31,
+      "isHidden": true,
+      "name": "Test bar",
+      "referenceGrams": 100,
+      "kcal": 200,
+      "proteinG": 20.5,
+      "carbsG": 15,
+      "fatG": 5
+    },
+    {
+      "id": 32,
+      "name": "Milk 2%",
+      "referenceGrams": 100,
+      "kcal": 51,
+      "proteinG": 3.4,
+      "carbsG": 4.8,
+      "fatG": 2,
+      "isHidden": false
+    },
+    {
+      "id": 33,
+      "name": "Potatoes (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 77,
+      "proteinG": 2,
+      "carbsG": 15.7,
+      "fatG": 0.1,
+      "isHidden": false
+    },
+    {
+      "id": 34,
+      "name": "Rump steak (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 135,
+      "proteinG": 21.5,
+      "carbsG": 0,
+      "fatG": 5,
+      "isHidden": false
+    },
+    {
+      "id": 35,
+      "name": "Salmon (raw weighed)",
+      "referenceGrams": 100,
+      "kcal": 208,
+      "proteinG": 20.4,
+      "carbsG": 0,
+      "fatG": 13.4,
+      "isHidden": false
+    }
+  ],
+  "logs": [
+    {
+      "id": 1,
+      "epochDay": 20818,
+      "loggedAtMillis": 1798754228597,
+      "sectionId": 2,
+      "position": 0
+    },
+    {
+      "id": 2,
+      "epochDay": 20818,
+      "loggedAtMillis": 1798754228830,
+      "sectionId": null,
+      "position": 0
+    },
+    {
+      "id": 3,
+      "epochDay": 20818,
+      "loggedAtMillis": 1798754228996,
+      "sectionId": 2,
+      "position": 2
+    },
+    {
+      "id": 4,
+      "epochDay": 20818,
+      "loggedAtMillis": 1798754230180,
+      "sectionId": null,
+      "position": 1
+    },
+    {
+      "id": 5,
+      "epochDay": 20818,
+      "loggedAtMillis": 1798754232565,
+      "sectionId": null,
+      "position": 2
+    },
+    {
+      "id": 6,
+      "epochDay": 20819,
+      "loggedAtMillis": 1798754233232,
+      "sectionId": 1,
+      "position": 0
+    },
+    {
+      "id": 7,
+      "epochDay": 20821,
+      "loggedAtMillis": 1798754233232,
+      "sectionId": null,
+      "position": 0
+    },
+    {
+      "id": 8,
+      "epochDay": 20819,
+      "loggedAtMillis": 1798754233233,
+      "sectionId": null,
+      "position": 1
+    },
+    {
+      "id": 9,
+      "epochDay": 20819,
+      "loggedAtMillis": 1798754233234,
+      "sectionId": null,
+      "position": 2
+    },
+    {
+      "id": 10,
+      "epochDay": 20819,
+      "loggedAtMillis": 1798754233235,
+      "sectionId": 1,
+      "position": 1
+    },
+    {
+      "id": 11,
+      "epochDay": 20820,
+      "loggedAtMillis": 1798754234279,
+      "sectionId": null,
+      "position": 0
+    }
+  ],
+  "meals": [
+    {
+      "id": 1,
+      "name": "Salmon and sweet potato",
+      "logId": null
+    },
+    {
+      "id": 2,
+      "name": "Chicken, rice and veggies",
+      "logId": null
+    },
+    {
+      "id": 3,
+      "name": "Oats with 2% milk",
+      "logId": null
+    },
+    {
+      "id": 4,
+      "name": "Chicken, eggs and rice",
+      "logId": null
+    },
+    {
+      "id": 5,
+      "name": "Oats bowl",
+      "logId": null
+    },
+    {
+      "id": 6,
+      "name": "Skyr berry bowl",
+      "logId": null
+    },
+    {
+      "id": 7,
+      "name": "Oats with 2% milk",
+      "logId": 1
+    },
+    {
+      "id": 8,
+      "name": "Skyr berry bowl",
+      "logId": 2
+    },
+    {
+      "id": 9,
+      "name": "Chicken, eggs and rice",
+      "logId": 4
+    },
+    {
+      "id": 10,
+      "name": "Oats with 2% milk",
+      "logId": 6
+    },
+    {
+      "id": 11,
+      "name": "Skyr berry bowl",
+      "logId": 7
+    },
+    {
+      "id": 12,
+      "name": "Chicken, eggs and rice",
+      "logId": 8
+    }
+  ],
+  "portions": [
+    {
+      "id": 1,
+      "foodId": 35,
+      "grams": 300,
+      "position": 0,
+      "mealId": 1,
+      "logId": null
+    },
+    {
+      "id": 2,
+      "foodId": 28,
+      "grams": 150,
+      "position": 1,
+      "mealId": 1,
+      "logId": null
+    },
+    {
+      "id": 3,
+      "foodId": 6,
+      "grams": 150,
+      "position": 2,
+      "mealId": 1,
+      "logId": null
+    },
+    {
+      "id": 4,
+      "foodId": 15,
+      "grams": 225,
+      "position": 0,
+      "mealId": 2,
+      "logId": null
+    },
+    {
+      "id": 5,
+      "foodId": 17,
+      "grams": 75,
+      "position": 1,
+      "mealId": 2,
+      "logId": null
+    },
+    {
+      "id": 6,
+      "foodId": 24,
+      "grams": 200,
+      "position": 2,
+      "mealId": 2,
+      "logId": null
+    },
+    {
+      "id": 7,
+      "foodId": 11,
+      "grams": 60,
+      "position": 0,
+      "mealId": 3,
+      "logId": null
+    },
+    {
+      "id": 8,
+      "foodId": 32,
+      "grams": 250,
+      "position": 1,
+      "mealId": 3,
+      "logId": null
+    },
+    {
+      "id": 9,
+      "foodId": 23,
+      "grams": 10,
+      "position": 2,
+      "mealId": 3,
+      "logId": null
+    },
+    {
+      "id": 10,
+      "foodId": 27,
+      "grams": 125,
+      "position": 3,
+      "mealId": 3,
+      "logId": null
+    },
+    {
+      "id": 11,
+      "foodId": 15,
+      "grams": 225,
+      "position": 0,
+      "mealId": 4,
+      "logId": null
+    },
+    {
+      "id": 12,
+      "foodId": 4,
+      "grams": 165,
+      "position": 1,
+      "mealId": 4,
+      "logId": null
+    },
+    {
+      "id": 13,
+      "foodId": 17,
+      "grams": 75,
+      "position": 2,
+      "mealId": 4,
+      "logId": null
+    },
+    {
+      "id": 14,
+      "foodId": 24,
+      "grams": 200,
+      "position": 3,
+      "mealId": 4,
+      "logId": null
+    },
+    {
+      "id": 15,
+      "foodId": 11,
+      "grams": 50,
+      "position": 0,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 16,
+      "foodId": 16,
+      "grams": 250,
+      "position": 1,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 17,
+      "foodId": 8,
+      "grams": 20,
+      "position": 2,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 18,
+      "foodId": 21,
+      "grams": 10,
+      "position": 3,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 19,
+      "foodId": 23,
+      "grams": 10,
+      "position": 4,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 20,
+      "foodId": 27,
+      "grams": 100,
+      "position": 5,
+      "mealId": 5,
+      "logId": null
+    },
+    {
+      "id": 21,
+      "foodId": 3,
+      "grams": 200,
+      "position": 0,
+      "mealId": 6,
+      "logId": null
+    },
+    {
+      "id": 22,
+      "foodId": 27,
+      "grams": 100,
+      "position": 1,
+      "mealId": 6,
+      "logId": null
+    },
+    {
+      "id": 23,
+      "foodId": 21,
+      "grams": 15,
+      "position": 2,
+      "mealId": 6,
+      "logId": null
+    },
+    {
+      "id": 24,
+      "foodId": 11,
+      "grams": 60,
+      "position": 0,
+      "mealId": 7,
+      "logId": null
+    },
+    {
+      "id": 25,
+      "foodId": 32,
+      "grams": 250,
+      "position": 1,
+      "mealId": 7,
+      "logId": null
+    },
+    {
+      "id": 26,
+      "foodId": 23,
+      "grams": 10,
+      "position": 2,
+      "mealId": 7,
+      "logId": null
+    },
+    {
+      "id": 27,
+      "foodId": 27,
+      "grams": 125,
+      "position": 3,
+      "mealId": 7,
+      "logId": null
+    },
+    {
+      "id": 28,
+      "foodId": 3,
+      "grams": 200,
+      "position": 0,
+      "mealId": 8,
+      "logId": null
+    },
+    {
+      "id": 29,
+      "foodId": 27,
+      "grams": 100,
+      "position": 1,
+      "mealId": 8,
+      "logId": null
+    },
+    {
+      "id": 30,
+      "foodId": 21,
+      "grams": 15,
+      "position": 2,
+      "mealId": 8,
+      "logId": null
+    },
+    {
+      "id": 31,
+      "foodId": 30,
+      "grams": 1.5,
+      "position": 0,
+      "mealId": null,
+      "logId": 3
+    },
+    {
+      "id": 32,
+      "foodId": 15,
+      "grams": 225,
+      "position": 0,
+      "mealId": 9,
+      "logId": null
+    },
+    {
+      "id": 33,
+      "foodId": 4,
+      "grams": 190,
+      "position": 1,
+      "mealId": 9,
+      "logId": null
+    },
+    {
+      "id": 34,
+      "foodId": 17,
+      "grams": 75,
+      "position": 2,
+      "mealId": 9,
+      "logId": null
+    },
+    {
+      "id": 35,
+      "foodId": 24,
+      "grams": 200,
+      "position": 3,
+      "mealId": 9,
+      "logId": null
+    },
+    {
+      "id": 36,
+      "foodId": 31,
+      "grams": 100,
+      "position": 0,
+      "mealId": null,
+      "logId": 5
+    },
+    {
+      "id": 37,
+      "foodId": 11,
+      "grams": 60,
+      "position": 0,
+      "mealId": 10,
+      "logId": null
+    },
+    {
+      "id": 38,
+      "foodId": 32,
+      "grams": 250,
+      "position": 1,
+      "mealId": 10,
+      "logId": null
+    },
+    {
+      "id": 39,
+      "foodId": 23,
+      "grams": 10,
+      "position": 2,
+      "mealId": 10,
+      "logId": null
+    },
+    {
+      "id": 40,
+      "foodId": 27,
+      "grams": 125,
+      "position": 3,
+      "mealId": 10,
+      "logId": null
+    },
+    {
+      "id": 41,
+      "foodId": 3,
+      "grams": 200,
+      "position": 0,
+      "mealId": 11,
+      "logId": null
+    },
+    {
+      "id": 42,
+      "foodId": 27,
+      "grams": 100,
+      "position": 1,
+      "mealId": 11,
+      "logId": null
+    },
+    {
+      "id": 43,
+      "foodId": 21,
+      "grams": 15,
+      "position": 2,
+      "mealId": 11,
+      "logId": null
+    },
+    {
+      "id": 44,
+      "foodId": 15,
+      "grams": 225,
+      "position": 0,
+      "mealId": 12,
+      "logId": null
+    },
+    {
+      "id": 45,
+      "foodId": 4,
+      "grams": 190,
+      "position": 1,
+      "mealId": 12,
+      "logId": null
+    },
+    {
+      "id": 46,
+      "foodId": 17,
+      "grams": 75,
+      "position": 2,
+      "mealId": 12,
+      "logId": null
+    },
+    {
+      "id": 47,
+      "foodId": 24,
+      "grams": 200,
+      "position": 3,
+      "mealId": 12,
+      "logId": null
+    },
+    {
+      "id": 48,
+      "foodId": 31,
+      "grams": 100,
+      "position": 0,
+      "mealId": null,
+      "logId": 9
+    },
+    {
+      "id": 49,
+      "foodId": 30,
+      "grams": 1.5,
+      "position": 0,
+      "mealId": null,
+      "logId": 10
+    },
+    {
+      "id": 50,
+      "foodId": 30,
+      "grams": 1.5,
+      "position": 0,
+      "mealId": null,
+      "logId": 11
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "epochDay": 20819,
+      "name": "Breakfast",
+      "position": 0
+    },
+    {
+      "id": 2,
+      "epochDay": 20818,
+      "name": "Breakfast",
+      "position": 0
+    }
+  ]
+}

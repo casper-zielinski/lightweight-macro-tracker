@@ -16,6 +16,17 @@ Gut zu wissen:
 - Beim ersten Start sind ein paar Beispiel-Foods und Meals angelegt.
 - Jede neue APK ist anders signiert. Ein Update geht deshalb nur nach dem Deinstallieren, dabei gehen die geloggten Daten verloren.
 
+## Web App (Vorschau)
+
+Loggen und die Woche planen im Browser. Alles bleibt lokal im Browser gespeichert, ohne Account. Braucht [Node.js](https://nodejs.org) 22 oder neuer:
+
+```sh
+cd web
+npm install
+npm run dev
+```
+
+Eigene Daten aus der Android-App: dort im Menü Export, in der Web App im Menü Import.
 
 ## Was V1 kann
 

@@ -150,7 +150,7 @@ Regeln:
 | M3 | Home mit Wochenleiste -> **erste nutzbare Version** | beide |
 | M4 | My Meals, Meal-Detail, Swap | beide |
 | M5 | Widget, Export/Backup | beide |
-| M6 | Login und Sync (V2), Issues folgen nach Klärung der offenen Punkte | offen |
+| M6 | Web App, Login und Sync (V2), Stand in Abschnitt 10 | Stufe 1 fertig |
 
 ## 8. Entscheidungen
 
@@ -191,10 +191,25 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 - **Keine Duplikate:** Die App merkt sich schon geholte IDs, auch wenn das Item danach gelöscht wird.
 - **Kein Auto-Fetch:** Beim Öffnen fragt die App nur im Hintergrund, ob es Neues gibt, und nur wenn man eingeloggt ist. Das darf den Start nicht bremsen.
 - **Kopien:** Wird ein Item später im Web geändert, bleibt die geholte Version am Handy, wie sie ist.
+- **Änderungen bleiben lokal:** Ändert man ein geholtes Item, gilt das nur auf diesem Gerät, bis man es hochlädt. Erst der Upload ändert die Online-Version dieses Items.
+- **Hochladen per Button:** Hinter dem Wolken-Icon stehen lokal geloggte und lokal geänderte Items zum Hochladen. Nichts geht automatisch hoch. Danach kann man sie in der Web App holen.
+- **Neues anzeigen:** Hinweis mit Anzahl auf Home und am Wolken-Icon. Man wählt aus, welche Items man holt, voreingestellt sind alle.
+- **Web App:** in diesem Repo im Ordner `web/`.
 
 **Offen (entscheidet Casper):**
-- Welche Items werden synchronisiert: Foods, My Meals, Logs, Sections?
-- Lädt das Handy auch hoch, und wenn ja, automatisch oder per Button?
-- Wie zeigt die App Neues an, und holt man alles auf einmal oder wählt aus?
-- Liegt der Web-Client in diesem Repo oder in einem eigenen?
-- Kommen UUIDs und geholte IDs ins JSON-Backup? Ohne sie kann ein Import Duplikate erzeugen.
+- Was wird außer Logs (mit ihren Foods und Sections) synchronisiert: auch die ganze Food-Liste und My Meals?
+- Kommen UUIDs, Herkunft und geholte IDs ins JSON-Backup (Version 3)? Ohne sie kann ein Import Duplikate erzeugen, und Web-Items zeigen danach das Handy-Symbol.
+
+**Reihenfolge:**
+1. Web App nur lokal: loggen, planen, Backup der App importieren und exportieren. **Fertig.**
+2. Supabase: Tabellen, RLS, Login und Sync in der Web App.
+3. Login, Holen und Hochladen am Handy.
+
+### Web App (Stufe 1)
+
+- **Log:** Wochenleiste, Tag mit Summen und Sections, daneben Add mit den Tabs Recent, My Meals und Create. Plus loggt sofort, Antippen öffnet das Item vorher zum Anpassen.
+- **Plan:** die ganze Woche nebeneinander. Items per Drag & Drop auf andere Tage und Sections ziehen, ganze Tage kopieren (hängt an, ersetzt nichts).
+- **Foods and meals:** Foods und Vorlagen anlegen, ändern, löschen.
+- **Symbole:** Globus = in der Web App geloggt, Handy = kommt aus der App.
+- **Backup:** dasselbe Dateiformat wie die App, Version 2. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
+- **Dependencies:** React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.
