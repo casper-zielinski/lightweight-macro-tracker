@@ -24,7 +24,7 @@ interface BackupRepository {
 
 class InvalidBackupException(message: String?, cause: Throwable? = null) : Exception(message, cause)
 
-/** Dateiformat. Bei inkompatiblen Änderungen [CURRENT_VERSION] erhöhen und alte Versionen umwandeln. */
+/** Dateiformat, auch für die Web App (`web/src/backup.ts`). Version 3 bringt UUIDs und die Herkunft. Bei inkompatiblen Änderungen [CURRENT_VERSION] erhöhen und alte Versionen umwandeln. */
 @Serializable
 private data class Backup(
     val version: Int,
@@ -50,7 +50,7 @@ private data class Backup(
     }
 
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }
 

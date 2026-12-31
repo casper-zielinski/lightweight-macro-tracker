@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -139,6 +140,43 @@ interface SectionDao {
     suspend fun delete(id: Long)
 }
 
+@Dao
+interface SyncDao {
+    @Query("SELECT * FROM sync_items WHERE userId = :userId")
+    fun observe(userId: String): Flow<List<SyncItemEntity>>
+
+    @Query("SELECT uuid FROM sync_items WHERE userId = :userId")
+    suspend fun knownUuids(userId: String): List<String>
+
+    @Query("SELECT uuid FROM logs")
+    suspend fun logUuids(): List<String>
+
+    @Transaction
+    @Query("SELECT * FROM logs WHERE uuid = :uuid")
+    suspend fun getLog(uuid: String): LogWithItem?
+
+    @Query("SELECT * FROM sections WHERE epochDay = :epochDay ORDER BY position, id")
+    suspend fun sections(epochDay: Long): List<SectionEntity>
+
+    @Query("SELECT * FROM foods")
+    suspend fun foods(): List<FoodEntity>
+
+    @Query("SELECT * FROM sync_items WHERE userId = :userId AND uuid = :uuid")
+    suspend fun get(userId: String, uuid: String): SyncItemEntity?
+
+    @Upsert
+    suspend fun save(items: List<SyncItemEntity>)
+
+    @Query("DELETE FROM sync_items WHERE userId = :userId AND uuid = :uuid")
+    suspend fun delete(userId: String, uuid: String)
+
+    @Query("DELETE FROM sections WHERE id = :id AND NOT EXISTS(SELECT 1 FROM logs WHERE sectionId = :id)")
+    suspend fun deleteSectionIfEmpty(id: Long)
+
+    @Query("DELETE FROM foods WHERE id = :id AND NOT EXISTS(SELECT 1 FROM portions WHERE foodId = :id)")
+    suspend fun deleteFoodIfUnused(id: Long)
+}
+
 /** Ganze Tabellen für Export und Import. */
 @Dao
 interface BackupDao {
@@ -180,6 +218,7 @@ interface BackupDao {
         deleteLogs()
         deleteSections()
         deleteFoods()
+        deleteSyncItems()
     }
 
     @Query("DELETE FROM portions")
@@ -196,4 +235,7 @@ interface BackupDao {
 
     @Query("DELETE FROM foods")
     suspend fun deleteFoods()
+
+    @Query("DELETE FROM sync_items")
+    suspend fun deleteSyncItems()
 }

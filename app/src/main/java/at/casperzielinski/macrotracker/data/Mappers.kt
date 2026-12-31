@@ -6,6 +6,7 @@ import at.casperzielinski.macrotracker.data.room.MealWithPortions
 import at.casperzielinski.macrotracker.data.room.PortionEntity
 import at.casperzielinski.macrotracker.data.room.PortionWithFood
 import at.casperzielinski.macrotracker.data.room.SectionEntity
+import at.casperzielinski.macrotracker.data.room.newUuid
 import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.Macros
@@ -18,7 +19,7 @@ import java.time.LocalDate
 
 fun FoodEntity.toFood() = Food(id, name, referenceGrams, Macros(kcal, proteinG, carbsG, fatG))
 
-fun Food.toEntity(isHidden: Boolean) = FoodEntity(
+fun Food.toEntity(isHidden: Boolean, uuid: String = newUuid()) = FoodEntity(
     id = id,
     name = name,
     referenceGrams = referenceGrams,
@@ -27,6 +28,7 @@ fun Food.toEntity(isHidden: Boolean) = FoodEntity(
     carbsG = macrosPerReference.carbsG,
     fatG = macrosPerReference.fatG,
     isHidden = isHidden,
+    uuid = uuid,
 )
 
 fun PortionWithFood.toPortion() = Portion(portion.id, food.toFood(), portion.grams)
@@ -49,6 +51,8 @@ fun LogWithItem.toLogItem() = LogItem(
     item = meal?.toMeal() ?: checkNotNull(portion) { "Log ${log.id} is empty" }.toPortion(),
     sectionId = log.sectionId,
     position = log.position,
+    source = log.source,
+    uuid = log.uuid,
 )
 
 fun SectionEntity.toSection() = Section(id, LocalDate.ofEpochDay(epochDay), name)

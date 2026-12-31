@@ -48,6 +48,9 @@ val Item.portions: List<Portion>
         is Meal -> portions
     }
 
+/** Wo ein Eintrag entstanden ist. */
+enum class LogSource { PHONE, WEB }
+
 data class LogItem(
     val id: Long,
     val date: LocalDate,
@@ -57,6 +60,9 @@ data class LogItem(
     val sectionId: Long? = null,
     /** Reihenfolge innerhalb der Section. */
     val position: Int = 0,
+    val source: LogSource = LogSource.PHONE,
+    /** Auf allen Geräten gleich, für den Sync. Leer, solange nicht gespeichert. */
+    val uuid: String = "",
 )
 
 /** Benannter Abschnitt eines einzelnen Tages, z. B. "Breakfast". */

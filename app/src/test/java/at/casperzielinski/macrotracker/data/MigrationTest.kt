@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import at.casperzielinski.macrotracker.data.room.MacroDatabase
+import at.casperzielinski.macrotracker.domain.LogSource
 import at.casperzielinski.macrotracker.domain.portions
 import java.io.File
 import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -46,6 +48,12 @@ class MigrationTest {
             assertEquals(listOf(80.0, 120.0), entries[1].item.portions.map { it.grams })
             assertEquals(1, logs.observeDay(today.minusDays(1)).first().entries.size)
             assertEquals(1, RoomMealRepository(database).observeTemplates().first().size)
+
+            // Seit Version 3 hat jeder Eintrag eine eigene UUID und stammt vom Handy.
+            val uuids = entries.map { it.uuid } + database.syncDao().foods().map { it.uuid }
+            assertEquals(4, uuids.toSet().size)
+            assertTrue(uuids.all { UUID.fromString(it).run { version() == 4 && variant() == 2 && toString() == it } })
+            assertTrue(entries.all { it.source == LogSource.PHONE })
 
             val section = logs.addSection(today, "Morning")
             val added = logs.log(today, entries[0].item, section)
