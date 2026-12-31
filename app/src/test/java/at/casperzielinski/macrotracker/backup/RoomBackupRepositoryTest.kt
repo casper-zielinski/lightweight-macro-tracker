@@ -13,7 +13,9 @@ import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.LogSource
 import java.time.LocalDate
+import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -80,6 +82,26 @@ class RoomBackupRepositoryTest {
         assertEquals(listOf("Breakfast"), day.sections.map { it.name })
         assertEquals(1786, day.totalMacros.kcal.roundToInt())
         assertEquals(6, target.meals.observeTemplates().first().size)
+        // Ab Version 3 bleibt bekannt, was in der Web App geloggt wurde.
+        assertEquals(setOf(LogSource.WEB), day.entries.map { it.source }.toSet())
+        assertEquals(day.entries.map { it.uuid }, day.entries.map { UUID.fromString(it.uuid).toString() })
+    }
+
+    /** Backups der Version 2 kennen weder UUID noch Herkunft. */
+    @Test
+    fun olderBackupsGetNewUuids() = runTest {
+        source.fill()
+        val old = source.backup.export()
+            .replace("\"version\": 3", "\"version\": 2")
+            .replace(Regex(",\\s*\"uuid\": \"[^\"]*\""), "")
+
+        target.backup.import(old)
+
+        val before = source.logs.observeDay(today).first().entries
+        val after = target.logs.observeDay(today).first().entries
+        assertEquals(before.size, after.size)
+        assertEquals(after.size, after.map { it.uuid }.toSet().size)
+        assertTrue((before.map { it.uuid } intersect after.map { it.uuid }.toSet()).isEmpty())
     }
 
     @Test
@@ -114,7 +136,7 @@ class RoomBackupRepositoryTest {
         val invalid = mapOf(
             "no json" to "hello",
             "other json" to "{}",
-            "newer version" to valid.replaceFirst("\"version\": 2", "\"version\": 99"),
+            "newer version" to valid.replaceFirst("\"version\": 3", "\"version\": 99"),
             "truncated" to valid.dropLast(20),
             "unknown food" to valid.replace(Regex("\"foodId\": \\d+"), "\"foodId\": 999"),
             "log without item" to """{"version":1,"foods":[],"logs":[{"id":1,"epochDay":1,"loggedAtMillis":1}],"meals":[],"portions":[]}""",

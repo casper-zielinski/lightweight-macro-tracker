@@ -26,6 +26,7 @@ import at.casperzielinski.macrotracker.ui.mealdetail.PendingMealPick
 import at.casperzielinski.macrotracker.ui.mealdetail.PickFoodRouteScreen
 import at.casperzielinski.macrotracker.ui.mealdetail.PickedEntry
 import at.casperzielinski.macrotracker.ui.streak.StreakAction
+import at.casperzielinski.macrotracker.ui.sync.SyncAction
 import java.time.LocalDate
 
 @Composable
@@ -108,6 +109,7 @@ fun MacroTrackerNavHost(
                     onOpenLog = { logId -> navigateTo(MealDetailRoute(MealDetailTarget.Log(logId))) },
                     topBarActions = {
                         StreakAction()
+                        SyncAction()
                         BackupMenu()
                     },
                 )

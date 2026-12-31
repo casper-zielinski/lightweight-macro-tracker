@@ -7,6 +7,7 @@ import at.casperzielinski.macrotracker.data.room.MacroDatabase
 import at.casperzielinski.macrotracker.data.room.MealDao
 import at.casperzielinski.macrotracker.data.room.MealEntity
 import at.casperzielinski.macrotracker.data.room.SectionEntity
+import at.casperzielinski.macrotracker.data.room.newUuid
 import at.casperzielinski.macrotracker.domain.DayGroup
 import at.casperzielinski.macrotracker.domain.DayLog
 import at.casperzielinski.macrotracker.domain.Food
@@ -45,7 +46,7 @@ class RoomFoodRepository(private val database: MacroDatabase) : FoodRepository {
         if (existing == null) {
             dao.insert(food.toEntity(isHidden = false))
         } else {
-            dao.update(food.toEntity(existing.isHidden))
+            dao.update(food.toEntity(existing.isHidden, existing.uuid))
             food.id
         }
     }
@@ -122,7 +123,9 @@ class RoomLogRepository(
         database.withTransaction {
             val epochDay = logItem.date.toEpochDay()
             val section = existingSection(logItem.sectionId, epochDay)
-            insert(LogEntity(logItem.id, epochDay, logItem.loggedAt.toEpochMilli(), section, logItem.position), logItem.item)
+            val uuid = logItem.uuid.ifEmpty { newUuid() }
+            val loggedAt = logItem.loggedAt.toEpochMilli()
+            insert(LogEntity(logItem.id, epochDay, loggedAt, section, logItem.position, logItem.source, uuid), logItem.item)
         }
     }
 

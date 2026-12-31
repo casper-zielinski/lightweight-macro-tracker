@@ -7,10 +7,15 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import at.casperzielinski.macrotracker.domain.LogSource
+import java.util.UUID
 import kotlinx.serialization.Serializable
 
+fun newUuid(): String = UUID.randomUUID().toString()
+
+/** [uuid] ist auf allen Geräten gleich. Sie fehlt in Backups bis Version 2 und wird dann neu vergeben. */
 @Serializable
-@Entity(tableName = "foods")
+@Entity(tableName = "foods", indices = [Index("uuid", unique = true)])
 data class FoodEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
     val name: String,
@@ -20,6 +25,7 @@ data class FoodEntity(
     val carbsG: Double,
     val fatG: Double,
     val isHidden: Boolean,
+    @ColumnInfo(defaultValue = "") val uuid: String = newUuid(),
 )
 
 @Serializable
@@ -31,12 +37,12 @@ data class SectionEntity(
     val position: Int,
 )
 
-/** [sectionId] und [position] haben Standardwerte, weil sie in Backups der Version 1 fehlen. */
+/** Die Standardwerte sind für ältere Backups: [sectionId] und [position] fehlen in Version 1, [source] und [uuid] bis Version 2. */
 @Serializable
 @Entity(
     tableName = "logs",
     foreignKeys = [ForeignKey(SectionEntity::class, ["id"], ["sectionId"], onDelete = ForeignKey.SET_NULL)],
-    indices = [Index("epochDay"), Index("loggedAtMillis"), Index("sectionId")],
+    indices = [Index("epochDay"), Index("loggedAtMillis"), Index("sectionId"), Index("uuid", unique = true)],
 )
 data class LogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
@@ -44,6 +50,8 @@ data class LogEntity(
     val loggedAtMillis: Long,
     val sectionId: Long? = null,
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    @ColumnInfo(defaultValue = "PHONE") val source: LogSource = LogSource.PHONE,
+    @ColumnInfo(defaultValue = "") val uuid: String = newUuid(),
 )
 
 /** Ohne [logId] ist das Meal eine Vorlage, sonst die Kopie in diesem Log. */
@@ -97,6 +105,20 @@ data class LogWithItem(
     val meal: MealWithPortions?,
     @Relation(entity = PortionEntity::class, parentColumn = "id", entityColumn = "logId")
     val portion: PortionWithFood?,
+)
+
+/**
+ * Was dieses Gerät über ein Online-Item weiß. Bleibt auch, wenn der Eintrag hier gelöscht wird,
+ * damit er nicht noch einmal angeboten wird.
+ */
+@Entity(tableName = "sync_items", primaryKeys = ["userId", "uuid"])
+data class SyncItemEntity(
+    val userId: String,
+    val uuid: String,
+    /** JSON des Stands beim letzten Holen oder Hochladen. Null: ausgeblendet, nie geholt. */
+    val content: String?,
+    /** Von hier hochgeladen. Nur solche Items lassen sich von hier online löschen. */
+    val isOwn: Boolean,
 )
 
 data class LoggedDayRow(val epochDay: Long, val lastLoggedAtMillis: Long)

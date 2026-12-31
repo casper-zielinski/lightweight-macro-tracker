@@ -8,11 +8,11 @@ import { supabase } from './supabase'
 import { addToLog, hide, undoAdd, upload, type Pending } from './sync'
 import { useToast } from './toast'
 
-export function SyncDialog({ onClose }: { onClose: () => void }) {
+export function SyncDialog({ date, onClose }: { date: string; onClose: () => void }) {
   const { user } = useAccount()
   return (
     <Dialog title={user ? 'Sync' : 'Sign in to sync'} onClose={onClose}>
-      {user ? <SyncContent onClose={onClose} /> : <SignIn />}
+      {user ? <SyncContent date={date} onClose={onClose} /> : <SignIn />}
     </Dialog>
   )
 }
@@ -73,9 +73,11 @@ function SignIn() {
   )
 }
 
-function SyncContent({ onClose }: { onClose: () => void }) {
-  const { user, newIds, pending, check, remote } = useAccount()
-  const [items, setItems] = useState<SharedLog[] | null>(null)
+/** Zeigt den gewählten Tag, auf Wunsch alle Tage. */
+function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
+  const { user, newIds, pending: allPending, check, remote } = useAccount()
+  const [allDays, setAllDays] = useState(false)
+  const [allItems, setItems] = useState<SharedLog[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [skipNew, setSkipNew] = useState<ReadonlySet<string>>(new Set())
@@ -109,6 +111,11 @@ function SyncContent({ onClose }: { onClose: () => void }) {
     return () => { cancelled = true }
   }, [newIds, remote])
 
+  const inScope = (day: string) => allDays || day === date
+  const items = allItems?.filter((i) => inScope(i.date)) ?? null
+  const pending = allPending.filter((p) => inScope(p.content.date))
+  const elsewhere = (allItems?.length ?? 0) + allPending.length - (items?.length ?? 0) - pending.length
+  const day = formatDate(date, { month: 'short', day: 'numeric' })
   const chosen = (items ?? []).filter((i) => !skipNew.has(i.id))
   const changes = pending.filter((p) => !skipUpload.has(p.content.id))
   const count = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
@@ -131,12 +138,16 @@ function SyncContent({ onClose }: { onClose: () => void }) {
 
   return (
     <>
+      <div className="tabs">
+        <button type="button" aria-pressed={!allDays} onClick={() => setAllDays(false)}>{day}</button>
+        <button type="button" aria-pressed={allDays} onClick={() => setAllDays(true)}>All days{!allDays && elsewhere > 0 && ` (${elsewhere} more)`}</button>
+      </div>
       <section className="sync" aria-label="New online">
         <div className="row"><h3 className="grow">New online</h3><button type="button" className="text" disabled={busy} onClick={refresh}>Check again</button></div>
         {items === null ? (
           <p className="muted">{error ? 'Not checked yet.' : 'Checking…'}</p>
         ) : items.length === 0 ? (
-          <p className="muted">Nothing new.</p>
+          <p className="muted">{allDays ? 'Nothing new.' : 'Nothing new for this day.'}</p>
         ) : (
           <>
             <p className="muted">Selected items are added below what you already logged. Nothing gets replaced.</p>
@@ -151,7 +162,7 @@ function SyncContent({ onClose }: { onClose: () => void }) {
       <section className="sync" aria-label="Only in this browser">
         <h3>Only in this browser</h3>
         {pending.length === 0 ? (
-          <p className="muted">Everything is uploaded.</p>
+          <p className="muted">{allDays ? 'Everything is uploaded.' : 'Everything from this day is uploaded.'}</p>
         ) : (
           <>
             <p className="muted">Upload new and changed items to get them on your phone.</p>

@@ -86,7 +86,7 @@ export function App() {
         {library && route.view === 'plan' && <PlanView date={route.date} library={library} onDate={(d) => go('plan', d)} onOpenDay={(d) => go('log', d)} />}
         {library && route.view === 'library' && <LibraryView library={library} />}
       </main>
-      {syncing && <SyncDialog onClose={() => setSyncing(false)} />}
+      {syncing && <SyncDialog date={route.date} onClose={() => setSyncing(false)} />}
       {file && (
         <ConfirmDialog
           title="Import this backup?"

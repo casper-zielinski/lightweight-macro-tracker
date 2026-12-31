@@ -42,6 +42,7 @@ app/src/main/java/<package>/
   ui/       home/ addfood/ mealdetail/ createfood/ theme/
   widget/
   backup/
+  sync/     Account, Supabase, Abgleich (ui/sync/ für die Wolke)
 ```
 
 ## 4. Datenmodell
@@ -150,7 +151,7 @@ Regeln:
 | M3 | Home mit Wochenleiste -> **erste nutzbare Version** | beide |
 | M4 | My Meals, Meal-Detail, Swap | beide |
 | M5 | Widget, Export/Backup | beide |
-| M6 | Web App, Login und Sync (V2), Stand in Abschnitt 10 | Stufe 1 und 2 fertig |
+| M6 | Web App, Login und Sync (V2), Stand in Abschnitt 10 | Stufe 1 bis 3 fertig |
 
 ## 8. Entscheidungen
 
@@ -196,15 +197,16 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 - **Neues anzeigen:** Hinweis mit Anzahl auf Home und am Wolken-Icon. Man wählt aus, welche Items man holt, voreingestellt sind alle.
 - **Web App:** in diesem Repo im Ordner `web/`.
 
-**Offen (entscheidet Casper):**
-- Werden außer Logs auch die ganze Food-Liste und My Meals synchronisiert? Bisher kommen Foods nur mit, wenn sie in einem Log stecken.
-- Welcher Mailversand für den Code, siehe "E-Mail-Versand".
-- Kommen UUIDs, Herkunft und geholte IDs ins JSON-Backup (Version 3)? Ohne sie kann ein Import Duplikate erzeugen, und Web-Items zeigen danach das Handy-Symbol.
+- **Umfang:** Nur geloggte Items (mit ihren Foods und Sections). My Meals und die Food-Liste werden nicht synchronisiert.
+- **Die Wolke gilt für den gewählten Tag:** Sie holt und lädt den Stand dieses Tages, immer von Hand. Auf andere Tage mit Neuem weist sie hin. Die Web App kann zusätzlich alle Tage auf einmal.
+- **Code per Gmail:** Den Login-Code verschickt ein Gmail-Konto als SMTP-Zugang von Supabase.
+- **Backup Version 3:** enthält UUIDs und Herkunft, damit ein Item nach einem Import dasselbe bleibt. Ältere Backups lassen sich weiter importieren.
 
 **Reihenfolge:**
 1. Web App nur lokal: loggen, planen, Backup der App importieren und exportieren. **Fertig.**
 2. Supabase: Tabelle, RLS, Login und Sync in der Web App. **Fertig.**
-3. Login, Holen und Hochladen am Handy.
+3. Login, Holen und Hochladen am Handy. **Fertig**, wartet auf den Mailversand.
+4. UI der Web App überarbeiten.
 
 ### Online-Daten und Sync (Stufe 2)
 
@@ -215,7 +217,7 @@ Jede Zeile ist eine vollständige Kopie: Tag, Uhrzeit, `source` (`PHONE` oder `W
 [{ "grams": 60, "food": { "id": "<uuid>", "name": "Oats", "referenceGrams": 100, "kcal": 372, "proteinG": 13.5, "carbsG": 58.7, "fatG": 7 } }]
 ```
 
-Regeln für jeden Client (Vorlage: `web/src/sync.ts` mit `web/test/sync.test.ts`):
+Regeln für jeden Client (`web/src/sync.ts` und `sync/SyncStore.kt`, beide mit denselben Tests):
 - Das Log-Item hat lokal und online dieselbe UUID. `source` ändert sich nie.
 - **Neu** ist, was online liegt und hier unbekannt ist. Dafür werden nur die Ids geladen, die Inhalte erst beim Öffnen der Liste.
 - **Holen** hängt an den Tag an. Eine Section mit gleichem Namen wird weiterverwendet, sonst angelegt. Ein Food mit gleicher Id oder mit gleichem Namen und gleichen Werten wird weiterverwendet, sonst als neues angelegt. Vorhandene Foods ändern sich nie.
@@ -223,10 +225,20 @@ Regeln für jeden Client (Vorlage: `web/src/sync.ts` mit `web/test/sync.test.ts`
 - **Löschen** wirkt nur lokal. Online löschen kann nur das Gerät, das das Item hochgeladen hat, ebenfalls per Upload.
 - Ändern zwei Geräte dasselbe Item, gilt online der letzte Upload.
 - Nicht gewünschte Items lassen sich ausblenden, online bleiben sie.
-- Die Web App bietet Handy-Einträge aus einem importierten Backup nicht zum Hochladen an, sie kämen am Handy doppelt an.
+- Zum Hochladen angeboten werden eigene Einträge und geänderte geholte. Einträge des anderen Geräts aus einem importierten Backup nicht, das andere Gerät hat sie schon.
 
 **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur an Mitglieder des Projekts, nur 2 E-Mails pro Stunde, und bei Gratis-Projekten seit Juni 2026 ist die Vorlage fest (Link statt Code). Für die Web App reicht das zum Testen.
-Für das Handy und für andere Nutzer braucht es einen eigenen SMTP-Zugang. Danach `{{ .Token }}` in die Vorlagen "Magic link or OTP" und "Confirm sign up" einbauen.
+Das Handy braucht den Code, deshalb der eigene Versand über Gmail:
+1. Google-Konto mit Bestätigung in zwei Schritten, dann unter https://myaccount.google.com/apppasswords ein App-Passwort anlegen.
+2. Supabase, Authentication, SMTP: Host `smtp.gmail.com`, Port `465`, Username und Sender die Gmail-Adresse, Password das App-Passwort. Es gehört nur dorthin, nie ins Repo.
+3. In den Vorlagen "Magic link or OTP" und "Confirm sign up" steht `{{ .Token }}` statt des Links.
+4. Unter URL Configuration die Adresse der Web App (Vercel) und `http://localhost:3000/` eintragen.
+
+### Am Handy (Stufe 3)
+
+- `sync/Supabase.kt` spricht direkt mit den HTTP-Schnittstellen von Supabase, ohne neue Dependency. Die Sitzung liegt in SharedPreferences. Ohne Account gibt es keine Anfrage.
+- Datenbank Version 3: `uuid` für Foods und Logs, `source` für Logs, Tabelle `sync_items` (Stand je Account und Item).
+- Home: Wolke in der TopBar mit der Zahl neuer Items, Hinweis über der Liste, Symbol auf jeder Karte.
 
 ### Web App (Stufe 1)
 
@@ -234,5 +246,5 @@ Für das Handy und für andere Nutzer braucht es einen eigenen SMTP-Zugang. Dana
 - **Plan:** die ganze Woche nebeneinander. Items per Drag & Drop auf andere Tage und Sections ziehen, ganze Tage kopieren (hängt an, ersetzt nichts).
 - **Foods and meals:** Foods und Vorlagen anlegen, ändern, löschen.
 - **Symbole:** Globus = in der Web App geloggt, Handy = kommt aus der App.
-- **Backup:** dasselbe Dateiformat wie die App, Version 2. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
+- **Backup:** dasselbe Dateiformat wie die App, Version 3. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
 - **Dependencies:** supabase-js (Login und Datenbank, wird erst beim Anmelden geladen), React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.

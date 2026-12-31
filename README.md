@@ -1,7 +1,7 @@
 # Lightweight Macro Tracker
 
 Eine schlanke Android-App, mit der ich Foods und Meals schnell logge und pro Tag kcal, Protein, Carbs und Fett sehe.
-Offline, kein Account, keine Werbung, kein Tracking.
+Offline nutzbar, Account nur optional für den Sync mit der Web App, keine Werbung, kein Tracking.
 
 ## Download
 
@@ -25,6 +25,8 @@ cd web
 npm install
 npm run dev   # http://localhost:3000
 ```
+
+Vercel baut die Web App bei jedem Push auf `main`.
 
 Eigene Daten aus der Android-App: dort im Menü Export, in der Web App im Menü Import.
 
@@ -73,7 +75,7 @@ Quelle: [docs/datamodel.mmd](docs/datamodel.mmd)
 
 ## Tech
 
-Kotlin, Jetpack Compose, Material 3, MVVM, Room, Coroutines/Flow, Glance. minSdk 26, keine Permissions.
+Kotlin, Jetpack Compose, Material 3, MVVM, Room, Coroutines/Flow, Glance. minSdk 26. Einzige Permission ist Internet, nur für Login und Sync.
 
 ## Meilensteine
 

@@ -12,6 +12,10 @@ import at.casperzielinski.macrotracker.domain.FoodRepository
 import at.casperzielinski.macrotracker.domain.LogRepository
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.StreakResetStore
+import at.casperzielinski.macrotracker.sync.Account
+import at.casperzielinski.macrotracker.sync.RemoteLogs
+import at.casperzielinski.macrotracker.sync.Supabase
+import at.casperzielinski.macrotracker.sync.SyncStore
 
 /** Manuelle DI. Zugriff über [Context.appContainer]. */
 interface AppContainer {
@@ -20,6 +24,9 @@ interface AppContainer {
     val logs: LogRepository
     val backup: BackupRepository
     val streakReset: StreakResetStore
+    val account: Account
+    val remoteLogs: RemoteLogs
+    val syncStore: SyncStore
 }
 
 class RoomAppContainer(context: Context) : AppContainer {
@@ -29,6 +36,10 @@ class RoomAppContainer(context: Context) : AppContainer {
     override val logs = RoomLogRepository(database)
     override val backup = RoomBackupRepository(database)
     override val streakReset = PrefsStreakResetStore(context)
+    private val supabase = Supabase(context.getSharedPreferences("account", Context.MODE_PRIVATE))
+    override val account: Account = supabase
+    override val remoteLogs: RemoteLogs = supabase
+    override val syncStore = SyncStore(database)
 }
 
 val Context.appContainer: AppContainer
