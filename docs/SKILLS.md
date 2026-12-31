@@ -12,4 +12,12 @@ identisch in `.claude/skills/` (Claude Code) und `.agents/skills/` (Antigravity)
 | glance-canonical-layouts | Widget-Layouts | M5 |
 | glance-appwidget-updates-and-memory | Widget-Updates | M5 |
 
+Dazu aus [supabase/agent-skills](https://github.com/supabase/agent-skills) (offiziell, Stand Commit c9be0e9, siehe `skills-lock.json`),
+ebenfalls in beiden Ordnern:
+
+| Skill | Wofür |
+|---|---|
+| supabase | Alles rund um Supabase: Datenbank, Auth, Edge Functions, CLI, MCP, Debugging |
+| supabase-postgres-best-practices | Postgres: Schema, Migrationen, RLS, Indizes, langsame Queries |
+
 Projektregeln aus `AGENTS.md` haben Vorrang vor den Skills (z. B. kein Hilt).
