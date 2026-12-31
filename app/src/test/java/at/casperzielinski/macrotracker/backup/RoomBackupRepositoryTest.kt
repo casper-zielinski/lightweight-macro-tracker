@@ -14,6 +14,7 @@ import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.Portion
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -67,6 +68,18 @@ class RoomBackupRepositoryTest {
         target.logs.log(today, Portion(food = food, grams = 5.0))
 
         assertEquals(3, target.logs.observeDay(today).first().entries.size)
+    }
+
+    /** `web-export.json` stammt aus dem Export der Web App (`web/src/backup.ts`). */
+    @Test
+    fun exportOfTheWebAppCanBeImported() = runTest {
+        target.backup.import(checkNotNull(javaClass.getResource("/web-export.json")).readText())
+
+        val day = target.logs.observeDay(LocalDate.of(2026, 12, 31)).first()
+        assertEquals(5, day.entries.size)
+        assertEquals(listOf("Breakfast"), day.sections.map { it.name })
+        assertEquals(1786, day.totalMacros.kcal.roundToInt())
+        assertEquals(6, target.meals.observeTemplates().first().size)
     }
 
     @Test
