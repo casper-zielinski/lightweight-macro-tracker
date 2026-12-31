@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -40,9 +41,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +75,8 @@ import at.casperzielinski.macrotracker.ui.components.MacroBadgesRow
 import at.casperzielinski.macrotracker.ui.components.displaySubtitle
 import at.casperzielinski.macrotracker.ui.components.displayTitle
 import at.casperzielinski.macrotracker.ui.components.roundedKcal
+import at.casperzielinski.macrotracker.ui.createfood.CreateFoodForm
+import at.casperzielinski.macrotracker.ui.createfood.CreateFoodViewModel
 import at.casperzielinski.macrotracker.ui.createfood.formatEditableNumber
 import at.casperzielinski.macrotracker.ui.createfood.parseDecimal
 import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
@@ -80,6 +85,7 @@ import java.time.LocalDate
 enum class PickFoodTab {
     Home,
     MyMeals,
+    Create,
 }
 
 @Composable
@@ -93,7 +99,17 @@ fun PickFoodRouteScreen(
     val viewModel = viewModel<AddFoodViewModel>(
         factory = AddFoodViewModel.factory(context.appContainer, LocalDate.now()),
     )
+    val createFoodViewModel = viewModel<CreateFoodViewModel>(
+        factory = CreateFoodViewModel.factory(context.appContainer, foodId = null),
+    )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val createFoodState by createFoodViewModel.state.collectAsStateWithLifecycle()
+    val currentOnPick by rememberUpdatedState(onPick)
+
+    LaunchedEffect(createFoodViewModel) {
+        // Neu Angelegtes kommt gleich mit der Referenzmenge ins Meal. Die Menge lässt sich dort ändern.
+        createFoodViewModel.created.collect { currentOnPick(it) }
+    }
 
     PickFoodScreen(
         state = state,
@@ -102,6 +118,21 @@ fun PickFoodRouteScreen(
         onQueryChange = viewModel::setQuery,
         onPick = onPick,
         onOpenMeal = onOpenMeal,
+        onStartCreate = createFoodViewModel::setName,
+        createForm = { formModifier, contentPadding ->
+            CreateFoodForm(
+                state = createFoodState,
+                onNameChange = createFoodViewModel::setName,
+                onReferenceGramsChange = createFoodViewModel::setReferenceGrams,
+                onKcalChange = createFoodViewModel::setKcal,
+                onProteinChange = createFoodViewModel::setProtein,
+                onCarbsChange = createFoodViewModel::setCarbs,
+                onFatChange = createFoodViewModel::setFat,
+                onSave = createFoodViewModel::save,
+                contentPadding = contentPadding,
+                modifier = formModifier,
+            )
+        },
     )
 }
 
@@ -114,6 +145,9 @@ fun PickFoodScreen(
     onQueryChange: (String) -> Unit,
     onPick: (Item) -> Unit,
     onOpenMeal: (Meal) -> Unit = {},
+    /** Die Suche fand nichts: Das Formular beginnt mit dem gesuchten Namen. */
+    onStartCreate: (name: String) -> Unit = {},
+    createForm: @Composable (Modifier, PaddingValues) -> Unit = { _, _ -> },
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(PickFoodTab.Home) }
     var adjustingItem by remember { mutableStateOf<Portion?>(null) }
@@ -121,6 +155,7 @@ fun PickFoodScreen(
     val entries = when (selectedTab) {
         PickFoodTab.Home -> state.entries
         PickFoodTab.MyMeals -> state.myMeals
+        PickFoodTab.Create -> emptyList()
     }
 
     Scaffold(
@@ -156,47 +191,49 @@ fun PickFoodScreen(
                 .padding(top = innerPadding.calculateTopPadding())
                 .consumeWindowInsets(WindowInsets(top = innerPadding.calculateTopPadding())),
         ) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.placeholder_search_foods),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.action_clear_search),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+            if (selectedTab != PickFoodTab.Create) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.placeholder_search_foods),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    trailingIcon = if (state.query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.action_clear_search),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
 
             val tabs = PickFoodTab.entries
             PrimaryTabRow(
@@ -225,6 +262,7 @@ fun PickFoodScreen(
                                     when (tab) {
                                         PickFoodTab.Home -> R.string.tab_home
                                         PickFoodTab.MyMeals -> R.string.tab_my_meals
+                                        PickFoodTab.Create -> R.string.tab_create
                                     },
                                 ),
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
@@ -239,46 +277,73 @@ fun PickFoodScreen(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 14.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (entries.isEmpty() && !state.isLoading) {
-                    item(key = "empty") {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.add_food_no_matches),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(20.dp),
+            if (selectedTab == PickFoodTab.Create) {
+                createForm(
+                    Modifier
+                        .fillMaxSize()
+                        .imePadding(),
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 14.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (entries.isEmpty() && !state.isLoading) {
+                        item(key = "empty") {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.add_food_no_matches),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Button(
+                                        onClick = {
+                                            if (state.query.isNotBlank()) onStartCreate(state.query.trim())
+                                            selectedTab = PickFoodTab.Create
+                                        },
+                                    ) {
+                                        Text(stringResource(R.string.action_create_food))
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        items(items = entries, key = { it.key }) { entry ->
+                            PickFoodEntryCard(
+                                entry = entry,
+                                isSwap = isSwap,
+                                onCardClick = {
+                                    when (val item = entry.item) {
+                                        is Portion -> adjustingItem = item
+                                        is Meal -> onOpenMeal(item)
+                                    }
+                                },
+                                onActionClick = { onPick(entry.item) },
                             )
                         }
-                    }
-                } else {
-                    items(items = entries, key = { it.key }) { entry ->
-                        PickFoodEntryCard(
-                            entry = entry,
-                            isSwap = isSwap,
-                            onCardClick = {
-                                when (val item = entry.item) {
-                                    is Portion -> adjustingItem = item
-                                    is Meal -> onOpenMeal(item)
-                                }
-                            },
-                            onActionClick = { onPick(entry.item) },
-                        )
                     }
                 }
             }

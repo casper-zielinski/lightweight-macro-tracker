@@ -110,7 +110,7 @@ Regeln:
 - Leiste "Your Meal": Anzahl, Summen, Name antippen (dann auch in My Meals), Quick Save = loggen.
 - Geloggt wird immer auf den am Home gewählten Tag.
 
-**Meal-Detail:** unter dem Namen die Portionen des ganzen Meals, darunter alle Foods mit kcal und Macros. Menge ändern (Default Gramm, alternativ Portionen), Food editieren, Swap, Food hinzufügen, Save. Zurück mit offenen Änderungen: Dialog Speichern / Verwerfen / Abbrechen.
+**Meal-Detail:** unter dem Namen die Portionen des ganzen Meals, darunter alle Foods mit kcal und Macros. Menge ändern (Default Gramm, alternativ Portionen), Food editieren, Swap, Food hinzufügen, Save. Beim Hinzufügen und Tauschen gibt es auch den Tab Create: Das neue Food landet gleich mit der Referenzmenge im Meal. Zurück mit offenen Änderungen: Dialog Speichern / Verwerfen / Abbrechen.
 
 **Create:** Name, Referenzmenge in g, kcal, Protein, Carbs, Fett. "Create Food" oder "Create Meal" (Food plus gleichnamige Vorlage); beides loggt sofort die Referenzmenge.
 

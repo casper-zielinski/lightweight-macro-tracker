@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import at.casperzielinski.macrotracker.MacroTrackerApp
@@ -254,6 +256,35 @@ class NavigationTest {
         composeRule.onNodeWithContentDescription("Swap Rice").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Swap Oats").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Swap Egg").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp")
+    fun foodCreatedInPickerIsAddedToTheOpenMeal() {
+        val container = ApplicationProvider.getApplicationContext<MacroTrackerApp>().container
+        logBreakfast(LocalDate.of(2026, 12, 28))
+        val logId = runBlocking { container.logs.observeRecents().first() }.single().id
+        composeRule.setContent {
+            MacroTrackerTheme {
+                MacroTrackerNavHost(initialBackStack = listOf(HomeRoute, MealDetailRoute(MealDetailTarget.Log(logId))))
+            }
+        }
+        waitForText("Add missing food items")
+        composeRule.onNodeWithText("Add missing food items").performClick()
+        waitForText("Search foods and meals…")
+        composeRule.onNode(hasSetTextAction()).performTextInput("Mango")
+        waitForText("Create Food")
+        composeRule.onNodeWithText("Create Food").performClick()
+
+        // Der gesuchte Name steht schon im Formular.
+        waitForText("Mango")
+        composeRule.onNodeWithText("Calories").performTextInput("60")
+        composeRule.onNodeWithText("Create Food").performClick()
+
+        waitForText("Save meal")
+        composeRule.onNodeWithContentDescription("Swap Mango").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Swap Oats").assertIsDisplayed()
+        assertTrue(runBlocking { container.foods.observeFoods().first() }.any { it.name == "Mango" })
     }
 
     @Test
