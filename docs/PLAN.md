@@ -150,7 +150,7 @@ Regeln:
 | M3 | Home mit Wochenleiste -> **erste nutzbare Version** | beide |
 | M4 | My Meals, Meal-Detail, Swap | beide |
 | M5 | Widget, Export/Backup | beide |
-| M6 | Web App, Login und Sync (V2), Stand in Abschnitt 10 | Stufe 1 fertig |
+| M6 | Web App, Login und Sync (V2), Stand in Abschnitt 10 | Stufe 1 und 2 fertig |
 
 ## 8. Entscheidungen
 
@@ -185,7 +185,7 @@ Die Screenshots zeigen das Layout. Die Abweichungen in den Bildunterschriften un
 Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne Netz voll nutzbar.
 
 **Entschieden:**
-- **Login:** optional, per E-Mail-Code, ohne Passwort.
+- **Login:** optional, per E-Mail, ohne Passwort. Die Web App nimmt den Link aus der E-Mail und den Code. Siehe "E-Mail-Versand" unten.
 - **Ohne Account:** Alles bleibt lokal, am Handy in Room, im Browser in IndexedDB.
 - **Nur anhängen:** Jedes Item bekommt eine eindeutige ID (UUID) und eine Herkunft (`PHONE` oder `WEB`).
 - **Keine Duplikate:** Die App merkt sich schon geholte IDs, auch wenn das Item danach gelöscht wird.
@@ -197,13 +197,36 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 - **Web App:** in diesem Repo im Ordner `web/`.
 
 **Offen (entscheidet Casper):**
-- Was wird außer Logs (mit ihren Foods und Sections) synchronisiert: auch die ganze Food-Liste und My Meals?
+- Werden außer Logs auch die ganze Food-Liste und My Meals synchronisiert? Bisher kommen Foods nur mit, wenn sie in einem Log stecken.
+- Welcher Mailversand für den Code, siehe "E-Mail-Versand".
 - Kommen UUIDs, Herkunft und geholte IDs ins JSON-Backup (Version 3)? Ohne sie kann ein Import Duplikate erzeugen, und Web-Items zeigen danach das Handy-Symbol.
 
 **Reihenfolge:**
 1. Web App nur lokal: loggen, planen, Backup der App importieren und exportieren. **Fertig.**
-2. Supabase: Tabellen, RLS, Login und Sync in der Web App.
+2. Supabase: Tabelle, RLS, Login und Sync in der Web App. **Fertig.**
 3. Login, Holen und Hochladen am Handy.
+
+### Online-Daten und Sync (Stufe 2)
+
+Eine Tabelle `log_items` (`supabase/migrations/`), Schlüssel `(user_id, id)`, RLS auf die eigenen Zeilen, ohne Login kein Zugriff.
+Jede Zeile ist eine vollständige Kopie: Tag, Uhrzeit, `source` (`PHONE` oder `WEB`), Name der Section, Name des Meals und `portions` als JSON:
+
+```json
+[{ "grams": 60, "food": { "id": "<uuid>", "name": "Oats", "referenceGrams": 100, "kcal": 372, "proteinG": 13.5, "carbsG": 58.7, "fatG": 7 } }]
+```
+
+Regeln für jeden Client (Vorlage: `web/src/sync.ts` mit `web/test/sync.test.ts`):
+- Das Log-Item hat lokal und online dieselbe UUID. `source` ändert sich nie.
+- **Neu** ist, was online liegt und hier unbekannt ist. Dafür werden nur die Ids geladen, die Inhalte erst beim Öffnen der Liste.
+- **Holen** hängt an den Tag an. Eine Section mit gleichem Namen wird weiterverwendet, sonst angelegt. Ein Food mit gleicher Id oder mit gleichem Namen und gleichen Werten wird weiterverwendet, sonst als neues angelegt. Vorhandene Foods ändern sich nie.
+- Das Gerät merkt sich je Account und Item den Stand beim letzten Holen oder Hochladen. Weicht der lokale Stand davon ab, steht das Item als geändert in der Upload-Liste.
+- **Löschen** wirkt nur lokal. Online löschen kann nur das Gerät, das das Item hochgeladen hat, ebenfalls per Upload.
+- Ändern zwei Geräte dasselbe Item, gilt online der letzte Upload.
+- Nicht gewünschte Items lassen sich ausblenden, online bleiben sie.
+- Die Web App bietet Handy-Einträge aus einem importierten Backup nicht zum Hochladen an, sie kämen am Handy doppelt an.
+
+**E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur an Mitglieder des Projekts, nur 2 E-Mails pro Stunde, und bei Gratis-Projekten seit Juni 2026 ist die Vorlage fest (Link statt Code). Für die Web App reicht das zum Testen.
+Für das Handy und für andere Nutzer braucht es einen eigenen SMTP-Zugang. Danach `{{ .Token }}` in die Vorlagen "Magic link or OTP" und "Confirm sign up" einbauen.
 
 ### Web App (Stufe 1)
 
@@ -212,4 +235,4 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 - **Foods and meals:** Foods und Vorlagen anlegen, ändern, löschen.
 - **Symbole:** Globus = in der Web App geloggt, Handy = kommt aus der App.
 - **Backup:** dasselbe Dateiformat wie die App, Version 2. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
-- **Dependencies:** React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.
+- **Dependencies:** supabase-js (Login und Datenbank, wird erst beim Anmelden geladen), React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.

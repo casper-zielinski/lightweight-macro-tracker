@@ -18,12 +18,12 @@ Gut zu wissen:
 
 ## Web App (Vorschau)
 
-Loggen und die Woche planen im Browser. Alles bleibt lokal im Browser gespeichert, ohne Account. Braucht [Node.js](https://nodejs.org) 22 oder neuer:
+Loggen und die Woche planen im Browser. Alles bleibt lokal im Browser gespeichert. Ein Account ist nur für den Sync über die Wolke nötig. Braucht [Node.js](https://nodejs.org) 22 oder neuer:
 
 ```sh
 cd web
 npm install
-npm run dev
+npm run dev   # http://localhost:3000
 ```
 
 Eigene Daten aus der Android-App: dort im Menü Export, in der Web App im Menü Import.

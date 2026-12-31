@@ -98,8 +98,9 @@ export async function importBackup(db: MacroDb, json: string) {
     }
   })
 
-  await db.transaction('rw', db.foods, db.meals, db.sections, db.logs, async () => {
-    await Promise.all([db.foods.clear(), db.meals.clear(), db.sections.clear(), db.logs.clear()])
+  // Die Einträge bekommen neue Ids, alte Sync-Stände passen danach zu nichts mehr.
+  await db.transaction('rw', [db.foods, db.meals, db.sections, db.logs, db.sync], async () => {
+    await Promise.all([db.sync.clear(), db.foods.clear(), db.meals.clear(), db.sections.clear(), db.logs.clear()])
     await db.foods.bulkAdd(foods)
     await db.meals.bulkAdd(meals)
     await db.sections.bulkAdd(sections)
