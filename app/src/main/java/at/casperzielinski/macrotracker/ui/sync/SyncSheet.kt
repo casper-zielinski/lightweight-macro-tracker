@@ -257,10 +257,6 @@ private fun ItemRow(item: SharedLog, kind: PendingChange.Kind?, isSelected: Bool
             else -> null
         },
         item.section,
-        stringResource(
-            R.string.sync_item_macros,
-            macros.roundedKcal(), macros.roundedProtein(), macros.roundedCarbs(), macros.roundedFat(),
-        ),
     )
     Row(
         modifier = Modifier
@@ -273,15 +269,28 @@ private fun ItemRow(item: SharedLog, kind: PendingChange.Kind?, isSelected: Bool
     ) {
         Checkbox(checked = isSelected, onCheckedChange = null)
         Column(modifier = Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                text = details.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (details.isNotEmpty()) Details(details.joinToString(" · "))
+            Details(
+                stringResource(
+                    R.string.sync_item_macros,
+                    macros.roundedKcal(), macros.roundedProtein(), macros.roundedCarbs(), macros.roundedFat(),
+                ),
             )
         }
         SourceIcon(item.source)
     }
+}
+
+@Composable
+private fun Details(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

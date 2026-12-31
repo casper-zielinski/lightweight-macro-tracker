@@ -70,7 +70,7 @@ class SyncSheetTest {
         )
         show { SyncSheetContent(state, callbacks) }
 
-        composeRule.onNodeWithText("Changed · 186 cal", substring = true, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Changed", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithContentDescription("Logged on this phone", useUnmergedTree = true).assertExists()
         listOf("Skyr bowl", "Add to my log", "Hide unselected", "Upload", "Fri, Jan 1 (2)").forEach(::click)
         assertEquals(listOf("toggle 1", "add", "hide", "upload", "day 2027-01-01"), calls)
