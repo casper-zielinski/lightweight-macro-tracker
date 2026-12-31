@@ -79,7 +79,7 @@ class SyncViewModelTest {
         putOnline(today.plusDays(1), "Tomorrow")
         viewModel.signIn("123 456")
 
-        val ready = await { incoming?.size == 2 && !isBusy }
+        val ready = await { incoming?.size == 2 && pending.isNotEmpty() && !isBusy }
         assertEquals(3, ready.newCount)
         assertEquals(mapOf(today.plusDays(1) to 1), ready.otherDays)
         assertEquals(listOf(LogSource.PHONE), ready.pending.map { it.item.source })

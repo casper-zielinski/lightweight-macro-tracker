@@ -16,11 +16,11 @@ class MainActivityTest {
     }
 
     @Test
-    fun appRequestsNoAndroidPermissions() {
+    fun appOnlyRequestsInternet() {
         val context = ApplicationProvider.getApplicationContext<MacroTrackerApp>()
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val requested = info.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }
 
-        assertEquals(emptyList<String>(), requested)
+        assertEquals(listOf("android.permission.INTERNET"), requested)
     }
 }
