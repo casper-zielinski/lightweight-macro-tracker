@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AccountProvider } from './account'
 import { App } from './App'
 import './styles.css'
 import { ToastProvider } from './toast'
@@ -9,6 +10,6 @@ void navigator.storage?.persist?.()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ToastProvider><App /></ToastProvider>
+    <ToastProvider><AccountProvider><App /></AccountProvider></ToastProvider>
   </StrictMode>,
 )

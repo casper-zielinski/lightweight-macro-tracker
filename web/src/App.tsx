@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAccount } from './account'
 import { exportBackup, importBackup, InvalidBackupError } from './backup'
 import { ConfirmDialog, Menu } from './components'
 import { useLibrary } from './data'
 import { db } from './db'
 import { isDate, today } from './domain'
+import { CloudIcon } from './icons'
+import { SyncDialog } from './SyncDialog'
 import { useToast } from './toast'
 import { LibraryView, LogView, PlanView } from './views'
 
@@ -20,6 +23,9 @@ export function App() {
   const [route, setRoute] = useState(readRoute)
   const [file, setFile] = useState<File | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const [syncing, setSyncing] = useState(false)
+  const { user, newIds, pending } = useAccount()
+  const news = newIds?.length ?? 0
   const library = useLibrary()
   const toast = useToast()
 
@@ -54,7 +60,11 @@ export function App() {
             <a key={view} href={`#${view}/${route.date}`} aria-current={view === route.view ? 'page' : undefined}>{label}</a>
           ))}
         </nav>
-        <span className="muted saved">Saved in this browser</span>
+        <span className="muted saved">{user && pending.length > 0 ? `${pending.length} not uploaded` : 'Saved in this browser'}</span>
+        <button type="button" className="icon cloud" aria-label={news ? `Sync, ${news} new` : 'Sync'} onClick={() => setSyncing(true)}>
+          <CloudIcon />
+          {news > 0 && <span className="badge" aria-hidden="true">{news > 99 ? '99+' : news}</span>}
+        </button>
         <Menu label="Backup" actions={[{ label: 'Export backup', run: save }, { label: 'Import backup', run: () => input.current?.click() }]} />
         <input
           ref={input}
@@ -65,10 +75,18 @@ export function App() {
         />
       </header>
       <main>
+        {news > 0 && (
+          <button type="button" className="news" onClick={() => setSyncing(true)}>
+            <CloudIcon />
+            <span className="grow">{news === 1 ? '1 new item online' : `${news} new items online`}</span>
+            <span className="review">Review</span>
+          </button>
+        )}
         {library && route.view === 'log' && <LogView date={route.date} library={library} onDate={(d) => go('log', d)} />}
         {library && route.view === 'plan' && <PlanView date={route.date} library={library} onDate={(d) => go('plan', d)} onOpenDay={(d) => go('log', d)} />}
         {library && route.view === 'library' && <LibraryView library={library} />}
       </main>
+      {syncing && <SyncDialog onClose={() => setSyncing(false)} />}
       {file && (
         <ConfirmDialog
           title="Import this backup?"

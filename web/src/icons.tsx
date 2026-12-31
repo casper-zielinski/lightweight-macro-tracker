@@ -16,6 +16,7 @@ export const MinusIcon = () => <Icon><path d="M5 12H19" /></Icon>
 export const CloseIcon = () => <Icon><path d="M6 6L18 18M18 6L6 18" /></Icon>
 export const BackIcon = () => <Icon><path d="M15 5L8 12L15 19" /></Icon>
 export const NextIcon = () => <Icon><path d="M9 5L16 12L9 19" /></Icon>
+export const CloudIcon = () => <Icon><path d="M7 18H17a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.200 9.100A4.500 4.500 0 0 0 7 18Z" /></Icon>
 export const MoreIcon = () => (
   <Icon><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></g></Icon>
 )

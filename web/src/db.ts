@@ -1,6 +1,16 @@
-import Dexie, { type EntityTable } from 'dexie'
-import type { Food, Item, LogItem, Meal, Section } from './domain'
+import Dexie, { type EntityTable, type Table } from 'dexie'
+import type { Food, Item, LogItem, Meal, Section, SharedLog } from './domain'
 import { starterData } from './seed'
+
+/** Was dieses Gerät über ein Online-Item weiß. Bleibt auch, wenn das Item hier gelöscht wird, damit es nicht wiederkommt. */
+export interface SyncRow {
+  userId: string
+  id: string
+  /** Stand beim letzten Holen oder Hochladen. Null: ausgeblendet, nie geholt. */
+  content: SharedLog | null
+  /** Von hier hochgeladen. Nur solche Items lassen sich von hier online löschen. */
+  isOwn: boolean
+}
 
 /** Alles liegt in der IndexedDB dieses Browsers. Ids sind UUIDs, damit sie später auch online eindeutig sind. */
 export class MacroDb extends Dexie {
@@ -8,10 +18,12 @@ export class MacroDb extends Dexie {
   meals!: EntityTable<Meal, 'id'>
   sections!: EntityTable<Section, 'id'>
   logs!: EntityTable<LogItem, 'id'>
+  sync!: Table<SyncRow, [string, string]>
 
   constructor(name = 'macro-tracker') {
     super(name)
     this.version(1).stores({ foods: 'id', meals: 'id', sections: 'id, date', logs: 'id, date, loggedAt' })
+    this.version(2).stores({ sync: '[userId+id], userId' })
     this.on('populate', async () => {
       const { foods, meals } = starterData()
       await this.foods.bulkAdd(foods)
@@ -145,7 +157,7 @@ export class MacroDb extends Dexie {
     return logs.filter((l) => l.sectionId === sectionId)
   }
 
-  private async nextPosition(date: string, sectionId: string | null) {
+  async nextPosition(date: string, sectionId: string | null) {
     return ((await this.group(date, sectionId)).at(-1)?.position ?? -1) + 1
   }
 

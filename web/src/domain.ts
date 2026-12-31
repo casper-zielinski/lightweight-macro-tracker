@@ -54,6 +54,17 @@ export interface Section {
   position: number
 }
 
+/** Ein Eintrag, wie er online liegt: vollständige Kopie mit den Werten der Foods und dem Namen der Section. */
+export interface SharedLog {
+  id: string
+  date: string
+  loggedAt: number
+  source: Source
+  section: string | null
+  name: string | null
+  portions: { grams: number; food: Omit<Food, 'isHidden'> }[]
+}
+
 export type Foods = ReadonlyMap<string, Food>
 
 export const ZERO: Macros = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }
