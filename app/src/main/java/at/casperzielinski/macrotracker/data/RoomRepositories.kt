@@ -14,6 +14,7 @@ import at.casperzielinski.macrotracker.domain.FoodRepository
 import at.casperzielinski.macrotracker.domain.Item
 import at.casperzielinski.macrotracker.domain.LogItem
 import at.casperzielinski.macrotracker.domain.LogRepository
+import at.casperzielinski.macrotracker.domain.LoggedDay
 import at.casperzielinski.macrotracker.domain.Meal
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.NEW_ID
@@ -21,6 +22,7 @@ import at.casperzielinski.macrotracker.domain.Portion
 import at.casperzielinski.macrotracker.domain.contentKey
 import at.casperzielinski.macrotracker.domain.sortedByName
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -91,6 +93,12 @@ class RoomLogRepository(
         dao.observeLatest(RECENTS_WINDOW).map { logs ->
             logs.filterNot { it.isHiddenFood }.map { it.toLogItem() }.distinctBy { it.item.contentKey }.take(limit)
         }
+
+    override fun observeLoggedDays(): Flow<List<LoggedDay>> = dao.observeLoggedDays()
+        .map { rows ->
+            rows.map { LoggedDay(LocalDate.ofEpochDay(it.epochDay), Instant.ofEpochMilli(it.lastLoggedAtMillis)) }
+        }
+        .distinctUntilChanged()
 
     override suspend fun getLog(id: Long): LogItem? = dao.get(id)?.toLogItem()
 

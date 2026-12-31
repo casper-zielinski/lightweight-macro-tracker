@@ -1,0 +1,228 @@
+package at.casperzielinski.macrotracker.ui.streak
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import at.casperzielinski.macrotracker.R
+import at.casperzielinski.macrotracker.appContainer
+import at.casperzielinski.macrotracker.domain.GolemForm
+import at.casperzielinski.macrotracker.domain.Streak
+import at.casperzielinski.macrotracker.ui.theme.MacroTrackerTheme
+
+/** Kopf mit der Streak für die TopBar von Home. Öffnet das Streak-Modal. */
+@Composable
+fun StreakAction() {
+    val context = LocalContext.current
+    val viewModel = viewModel<StreakViewModel>(factory = StreakViewModel.factory(context.appContainer))
+    val streak by viewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshToday() }
+
+    streak?.let { StreakActionContent(streak = it, onReset = viewModel::reset) }
+}
+
+@Composable
+fun StreakActionContent(streak: Streak, onReset: () -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    var isConfirming by rememberSaveable { mutableStateOf(false) }
+    val label = pluralStringResource(R.plurals.streak_description, streak.days, streak.days)
+
+    TextButton(onClick = { isOpen = true }) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        ) {
+            GolemHead(streak.form)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = streak.days.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+
+    if (isOpen) {
+        StreakDialog(streak = streak, onReset = { isConfirming = true }, onDismiss = { isOpen = false })
+    }
+    if (isConfirming) {
+        ResetStreakDialog(
+            days = streak.days,
+            onConfirm = {
+                isConfirming = false
+                onReset()
+            },
+            onDismiss = { isConfirming = false },
+        )
+    }
+}
+
+@Composable
+private fun StreakDialog(streak: Streak, onReset: () -> Unit, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .padding(20.dp)
+                .widthIn(max = 420.dp),
+        ) {
+            StreakDialogContent(streak, onReset, onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun StreakDialogContent(streak: Streak, onReset: () -> Unit, onDismiss: () -> Unit) {
+    val form = streak.form
+    val accent = Color(form.art.glow)
+
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        GolemScene(form, Modifier.fillMaxWidth())
+        Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = pluralStringResource(R.plurals.streak_days, streak.days, streak.days),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.streak_form, stringResource(form.label)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accent,
+                )
+            }
+            FormSteps(form, accent)
+            Text(
+                text = form.next?.let { next ->
+                    val left = next.fromDay - streak.days
+                    pluralStringResource(R.plurals.streak_next_form, left, stringResource(next.label), left)
+                } ?: stringResource(R.string.streak_final_form),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(
+                    if (streak.days > 0 && !streak.isTodayLogged) R.string.streak_hint_today else R.string.streak_hint,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onReset, enabled = streak.days > 0) {
+                    Text(
+                        text = stringResource(R.string.streak_reset),
+                        color = if (streak.days > 0) MaterialTheme.colorScheme.error else Color.Unspecified,
+                    )
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+            }
+        }
+    }
+}
+
+/** Ein Balken je Form, erreichte leuchten. */
+@Composable
+private fun FormSteps(form: GolemForm, accent: Color) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        GolemForm.entries.forEach { step ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .background(
+                        color = if (step <= form) accent else MaterialTheme.colorScheme.outline,
+                        shape = RoundedCornerShape(4.dp),
+                    ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResetStreakDialog(days: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.streak_reset_title)) },
+        text = { Text(pluralStringResource(R.plurals.streak_reset_text, days, days)) },
+        confirmButton = {
+            TextButton(onConfirm) {
+                Text(stringResource(R.string.streak_reset_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+private val GolemForm.label: Int
+    get() = when (this) {
+        GolemForm.Stone -> R.string.golem_stone
+        GolemForm.Ember -> R.string.golem_ember
+        GolemForm.Magma -> R.string.golem_magma
+        GolemForm.Storm -> R.string.golem_storm
+        GolemForm.Crystal -> R.string.golem_crystal
+        GolemForm.Frost -> R.string.golem_frost
+        GolemForm.Tide -> R.string.golem_tide
+        GolemForm.Sand -> R.string.golem_sand
+        GolemForm.Aurora -> R.string.golem_aurora
+        GolemForm.Eclipse -> R.string.golem_eclipse
+        GolemForm.Star -> R.string.golem_star
+    }
+
+@Preview
+@Composable
+private fun StreakDialogPreview() = MacroTrackerTheme {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        StreakDialogContent(Streak(days = 23, isTodayLogged = true), onReset = {}, onDismiss = {})
+    }
+}

@@ -273,6 +273,18 @@ abstract class RepositoryContractTest {
         assertTrue(logs.observeDay(today).first().entries.isEmpty())
     }
 
+    @Test
+    fun loggedDaysKnowTheirLastLog() = runTest {
+        val food = save(oats)
+        logs.log(today, Portion(food = food, grams = 1.0))
+        logs.log(yesterday, Portion(food = food, grams = 1.0))
+        val last = logs.getLog(logs.log(today, Portion(food = food, grams = 1.0)))!!
+
+        val days = logs.observeLoggedDays().first()
+        assertEquals(listOf(yesterday, today), days.map { it.date })
+        assertEquals(last.loggedAt, days.last().lastLoggedAt)
+    }
+
     // Sections
 
     @Test

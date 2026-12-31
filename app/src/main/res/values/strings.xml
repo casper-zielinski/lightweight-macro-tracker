@@ -132,4 +132,40 @@
     <string name="action_increase_servings">Increase meal servings</string>
     <string name="action_decrease_amount">Decrease amount</string>
     <string name="action_increase_amount">Increase amount</string>
+
+    <plurals name="streak_description">
+        <item quantity="one">Streak: %1$d day</item>
+        <item quantity="other">Streak: %1$d days</item>
+    </plurals>
+    <plurals name="streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="streak_next_form">
+        <item quantity="one">%1$s form in %2$d day</item>
+        <item quantity="other">%1$s form in %2$d days</item>
+    </plurals>
+    <plurals name="streak_reset_text">
+        <item quantity="one">You lose %1$d day and the golem turns back to stone. You can\'t undo this.</item>
+        <item quantity="other">You lose %1$d days and the golem turns back to stone. You can\'t undo this.</item>
+    </plurals>
+    <string name="streak_form">%1$s form</string>
+    <string name="streak_final_form">Final form. A full year without a gap.</string>
+    <string name="streak_hint">Log at least one item a day.\nMiss a day and you start at 0.</string>
+    <string name="streak_hint_today">Nothing logged today yet.\nLog one item to keep your streak.</string>
+    <string name="streak_reset">Reset streak</string>
+    <string name="streak_reset_title">Reset your streak?</string>
+    <string name="streak_reset_confirm">Reset</string>
+    <string name="action_close">Close</string>
+    <string name="golem_stone">Stone</string>
+    <string name="golem_ember">Ember</string>
+    <string name="golem_magma">Magma</string>
+    <string name="golem_storm">Storm</string>
+    <string name="golem_crystal">Crystal</string>
+    <string name="golem_frost">Frost</string>
+    <string name="golem_tide">Tide</string>
+    <string name="golem_sand">Sand</string>
+    <string name="golem_aurora">Aurora</string>
+    <string name="golem_eclipse">Eclipse</string>
+    <string name="golem_star">Star</string>
 </resources>

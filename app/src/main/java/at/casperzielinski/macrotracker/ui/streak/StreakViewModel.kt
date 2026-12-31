@@ -1,0 +1,45 @@
+package at.casperzielinski.macrotracker.ui.streak
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import at.casperzielinski.macrotracker.AppContainer
+import at.casperzielinski.macrotracker.domain.LogRepository
+import at.casperzielinski.macrotracker.domain.Streak
+import at.casperzielinski.macrotracker.domain.StreakResetStore
+import at.casperzielinski.macrotracker.domain.streakOf
+import java.time.Clock
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+class StreakViewModel(
+    logRepository: LogRepository,
+    private val resetStore: StreakResetStore,
+    private val clock: Clock = Clock.systemDefaultZone(),
+) : ViewModel() {
+    private val today = MutableStateFlow(LocalDate.now(clock))
+
+    /** Null, solange noch geladen wird, damit nicht kurz eine 0 aufblitzt. */
+    val state: StateFlow<Streak?> =
+        combine(logRepository.observeLoggedDays(), resetStore.resetAt, today) { days, resetAt, _ ->
+            streakOf(days, resetAt, clock)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Nach Mitternacht neu rechnen. */
+    fun refreshToday() {
+        today.value = LocalDate.now(clock)
+    }
+
+    fun reset() = resetStore.reset(clock.instant())
+
+    companion object {
+        fun factory(container: AppContainer) = viewModelFactory {
+            initializer { StreakViewModel(container.logs, container.streakReset) }
+        }
+    }
+}
