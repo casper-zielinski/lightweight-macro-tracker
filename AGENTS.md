@@ -9,13 +9,20 @@ Kotlin, Jetpack Compose, Material 3 (dunkel), MVVM, Room, Coroutines/Flow, Glanc
 Ein Modul `app`, Package `at.casperzielinski.macrotracker`, minSdk 26.
 
 ## Harte Regeln
-- Keine Permissions, kein Internet, kein Account, kein Tracking.
-- Keine Features außerhalb von "Scope V1". Neue Idee = neues Issue, nicht einfach bauen.
+- Offline-first: Room ist die Datenquelle der App. Ohne Account und ohne Netz funktioniert alles außer dem Sync.
+- Internet nur für Login und Supabase-Sync (`docs/PLAN.md`, Abschnitt 10). Einzige erlaubte Permission: `INTERNET`. Kein Tracking.
+- Keine Features außerhalb von "Scope V1" und "Scope V2". Neue Idee = neues Issue, nicht einfach bauen.
 - Keine neue Dependency ohne Begründung im PR.
 - UI-Texte auf Englisch, in `strings.xml`.
 - Macros werden berechnet, nicht gespeichert. Gerundet wird nur in der UI.
 - Geloggte Items sind Kopien: Sie ändern weder Vorlagen noch andere Tage.
 - Composables bekommen State und Callbacks, keine Repositories.
+
+## Supabase
+- RLS auf jeder Tabelle: Nutzer sehen und ändern nur eigene Zeilen.
+- In App und Repo (public) nur der Publishable Key, nie ein Secret Key oder `service_role`.
+- Schemaänderungen nur als Migration in `supabase/migrations/`, nicht direkt in der Datenbank.
+- Was in Abschnitt 10 unter "Offen" steht, entscheidet Casper. Vorher nicht bauen.
 
 ## Befehle
 - Build: `./gradlew assembleDebug`

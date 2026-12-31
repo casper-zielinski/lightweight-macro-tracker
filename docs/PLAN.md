@@ -5,7 +5,7 @@ Status: Entwurf, noch nicht freigegeben. Grundlage: [REQUIREMENTS.md](./REQUIREM
 ## 1. Definition
 
 Android-App, mit der ich (vordefinierte) Meals schnell logge und pro Tag kcal, Protein, Carbs und Fett sehe.
-Offline, kein Account, keine Werbung, keine Ziele. Einzige Gamification ist die Streak (Wunsch von Casper, 31.12.2026).
+Offline nutzbar, Account nur optional für den Sync, keine Werbung, keine Ziele. Einzige Gamification ist die Streak (Wunsch von Casper, 31.12.2026).
 Prioritäten: schnelles Eintragen (< 5 s, ca. 3 Taps) und genaue Werte (alles wird gewogen).
 
 ## 2. Scope V1
@@ -13,6 +13,8 @@ Prioritäten: schnelles Eintragen (< 5 s, ca. 3 Taps) und genaue Werte (alles wi
 **Drin:** Foods anlegen, Meals bauen und benennen, Recents, Tagesübersicht mit Wochenleiste (auch Vorausplanen), Sections pro Tag, Streak, Meal bearbeiten (Menge, Food editieren, Swap, hinzufügen), Homescreen-Widget.
 
 Beim ersten Start legt die App einmalig häufig gegessene Foods und My Meals an (`data/seed/`, Werte sind Richtwerte und änderbar).
+
+**Scope V2:** optionaler Login und Sync über Supabase, siehe Abschnitt 10.
 
 **Später:** Online-Suche, Barcode, Ballaststoffe/Zucker/Salz, KI (Foto/Text), Erinnerungen, Health Connect, Export/Backup.
 
@@ -28,9 +30,10 @@ Beim ersten Start legt die App einmalig häufig gegessene Foods und My Meals an 
 | DI | manuell |
 | Widget | Jetpack Glance |
 | Backup | JSON-Export/-Import über den System-Dateidialog |
+| Sync (V2) | Supabase (Postgres, Auth), optional |
 | SDK | minSdk 26 (Testgerät: Galaxy A22 5G, Android 13) |
 
-V1 braucht keine Permissions (auch kein Internet).
+V1 braucht keine Permissions (auch kein Internet). V2 braucht nur `INTERNET`.
 
 ```
 app/src/main/java/<package>/
@@ -147,6 +150,7 @@ Regeln:
 | M3 | Home mit Wochenleiste -> **erste nutzbare Version** | beide |
 | M4 | My Meals, Meal-Detail, Swap | beide |
 | M5 | Widget, Export/Backup | beide |
+| M6 | Login und Sync (V2), Issues folgen nach Klärung der offenen Punkte | offen |
 
 ## 8. Entscheidungen
 
@@ -154,6 +158,7 @@ Regeln:
 - UI-Sprache: Englisch.
 - Package: `at.casperzielinski.macrotracker`.
 - Einträge sind löschbar (Swipe mit Undo).
+- Supabase für optionalen Login und Sync (31.12.2026). Ersetzt "kein Account" und "kein Internet" für V2.
 
 ## 9. Design-Vorlage (SnapCalorie)
 
@@ -174,3 +179,22 @@ Die Screenshots zeigen das Layout. Die Abweichungen in den Bildunterschriften un
 **Meal-Detail: Foods eines Meals (zusätzlich Macros je Food und Swap)**
 
 <img src="./WhatsApp%20Image%202026-12-25%20at%2013.11.32.jpeg" width="300" alt="Meal-Detail">
+
+## 10. Supabase-Sync (V2)
+
+Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne Netz voll nutzbar.
+
+**Entschieden:**
+- **Login:** optional, per E-Mail-Code, ohne Passwort.
+- **Ohne Account:** Alles bleibt lokal, am Handy in Room, im Browser in IndexedDB.
+- **Nur anhängen:** Jedes Item bekommt eine eindeutige ID (UUID) und eine Herkunft (`PHONE` oder `WEB`).
+- **Keine Duplikate:** Die App merkt sich schon geholte IDs, auch wenn das Item danach gelöscht wird.
+- **Kein Auto-Fetch:** Beim Öffnen fragt die App nur im Hintergrund, ob es Neues gibt, und nur wenn man eingeloggt ist. Das darf den Start nicht bremsen.
+- **Kopien:** Wird ein Item später im Web geändert, bleibt die geholte Version am Handy, wie sie ist.
+
+**Offen (entscheidet Casper):**
+- Welche Items werden synchronisiert: Foods, My Meals, Logs, Sections?
+- Lädt das Handy auch hoch, und wenn ja, automatisch oder per Button?
+- Wie zeigt die App Neues an, und holt man alles auf einmal oder wählt aus?
+- Liegt der Web-Client in diesem Repo oder in einem eigenen?
+- Kommen UUIDs und geholte IDs ins JSON-Backup? Ohne sie kann ein Import Duplikate erzeugen.
