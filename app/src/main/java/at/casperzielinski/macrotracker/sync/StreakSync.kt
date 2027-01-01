@@ -114,7 +114,7 @@ class StreakSync(
     }
 
     private fun savedDays(): Map<String, Long> =
-        prefs.getString(OTHER_DAYS, null)?.let { Json.decodeFromString(it) }.orEmpty()
+        prefs.getString(OTHER_DAYS, null)?.let { Json.decodeFromString<Map<String, Long>>(it) }.orEmpty()
 
     private companion object {
         const val DEVICE_ID = "device_id"
