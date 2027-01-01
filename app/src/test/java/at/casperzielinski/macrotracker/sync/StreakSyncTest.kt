@@ -66,8 +66,8 @@ class StreakSyncTest {
         tablet.resetStore.reset(clock.instant().minusSeconds(60))
         phone.resetStore.reset(clock.instant())
         settle(phone, tablet)
-        assertEquals(clock.instant(), tablet.resetStore.resetAt.value)
-        assertEquals(clock.instant(), phone.resetStore.resetAt.value)
+        assertEquals(clock.instant(), tablet.resetAt.value)
+        assertEquals(clock.instant(), phone.resetAt.value)
     }
 
     @Test
@@ -126,8 +126,9 @@ class StreakSyncTest {
     private inner class Device(prefs: SharedPreferences, scope: TestScope) {
         val supabase = Supabase(prefs, server, clock)
         val logs = FakeRepository(clock)
+        val resetAt = MutableStateFlow<Instant?>(null)
         val resetStore = object : StreakResetStore {
-            override val resetAt = MutableStateFlow<Instant?>(null)
+            override val resetAt = this@Device.resetAt
             override fun reset(at: Instant) {
                 resetAt.value = at
             }

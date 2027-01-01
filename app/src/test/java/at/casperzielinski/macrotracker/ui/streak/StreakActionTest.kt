@@ -35,7 +35,7 @@ class StreakActionTest {
         var resets = 0
         composeRule.setContent {
             MacroTrackerTheme {
-                StreakActionContent(streak = streak, onReset = { resets++; streak = Streak() })
+                StreakActionContent(streak = streak, isSignedIn = false, onReset = { resets++; streak = Streak() })
             }
         }
 
@@ -61,7 +61,7 @@ class StreakActionTest {
 
     @Test
     fun remindsWhenNothingIsLoggedToday() {
-        composeRule.setContent { MacroTrackerTheme { StreakActionContent(Streak(1, isTodayLogged = false), onReset = {}) } }
+        composeRule.setContent { MacroTrackerTheme { StreakActionContent(Streak(1, isTodayLogged = false), isSignedIn = false, onReset = {}) } }
 
         composeRule.onNodeWithContentDescription("Streak: 1 day").performClick()
 
