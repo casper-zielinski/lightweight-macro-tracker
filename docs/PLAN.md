@@ -245,6 +245,7 @@ Das Handy braucht den Code, deshalb der eigene Versand über Gmail:
 - **Log:** Wochenleiste, Tag mit Summen und Sections, alles in einer mittigen Spalte. "Add food" und das Plus an jeder Section öffnen ein Fenster in der Mitte mit den Tabs Recent, My Meals und Create. Plus loggt sofort, Antippen öffnet das Item vorher zum Anpassen.
 - **Plan:** die ganze Woche nebeneinander. Items per Drag & Drop auf andere Tage und Sections ziehen, ganze Tage kopieren (hängt an, ersetzt nichts).
 - **Foods and meals:** Foods und Vorlagen anlegen, ändern, löschen. Zwei Boxen, so hoch wie das Fenster, gescrollt wird darin. Auf schmalen Bildschirmen zwei Tabs.
+- **Streak:** Kopf mit Zahl oben rechts, gleiche Regeln, Stufen und Zeichnungen wie in der App. Gezählt wird, was in diesem Browser liegt (geloggt, geholt oder importiert), auch der Reset gilt nur dort. `web/src/streak/art.ts` ist eine Kopie von `DinoArt.kt`, ein Test meldet Unterschiede.
 - **Symbole:** Globus = in der Web App geloggt, Handy = kommt aus der App.
 - **Backup:** dasselbe Dateiformat wie die App, Version 3. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
 - **Dependencies:** supabase-js (Login und Datenbank, wird erst beim Anmelden geladen), React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.
