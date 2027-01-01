@@ -54,14 +54,15 @@ fun StreakAction() {
     val context = LocalContext.current
     val viewModel = viewModel<StreakViewModel>(factory = StreakViewModel.factory(context.appContainer))
     val streak by viewModel.state.collectAsStateWithLifecycle()
+    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
 
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshToday() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
 
-    streak?.let { StreakActionContent(streak = it, onReset = viewModel::reset) }
+    streak?.let { StreakActionContent(streak = it, isSignedIn = isSignedIn, onReset = viewModel::reset) }
 }
 
 @Composable
-fun StreakActionContent(streak: Streak, onReset: () -> Unit) {
+fun StreakActionContent(streak: Streak, isSignedIn: Boolean, onReset: () -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     var isConfirming by rememberSaveable { mutableStateOf(false) }
     val label = pluralStringResource(R.plurals.streak_description, streak.days, streak.days)
@@ -88,6 +89,7 @@ fun StreakActionContent(streak: Streak, onReset: () -> Unit) {
     if (isConfirming) {
         ResetStreakDialog(
             days = streak.days,
+            isSignedIn = isSignedIn,
             onConfirm = {
                 isConfirming = false
                 onReset()
@@ -190,11 +192,14 @@ private fun StageSteps(stage: DinoStage, accent: Color) {
 }
 
 @Composable
-private fun ResetStreakDialog(days: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ResetStreakDialog(days: Int, isSignedIn: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.streak_reset_title)) },
-        text = { Text(pluralStringResource(R.plurals.streak_reset_text, days, days)) },
+        text = {
+            val text = pluralStringResource(R.plurals.streak_reset_text, days, days)
+            Text(if (isSignedIn) "$text " + stringResource(R.string.streak_reset_everywhere) else text)
+        },
         confirmButton = {
             TextButton(onConfirm) {
                 Text(stringResource(R.string.streak_reset_confirm), color = MaterialTheme.colorScheme.error)

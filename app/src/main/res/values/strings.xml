@@ -149,6 +149,7 @@
         <item quantity="one">You lose %1$d day and your dino goes back into its egg. You can\'t undo this.</item>
         <item quantity="other">You lose %1$d days and your dino goes back into its egg. You can\'t undo this.</item>
     </plurals>
+    <string name="streak_reset_everywhere">This applies to all devices on your account.</string>
     <string name="streak_final_stage">Fully grown. A full year without a gap.</string>
     <string name="streak_hint">Log at least one item a day.\nMiss a day and you start at 0.</string>
     <string name="streak_hint_today">Nothing logged today yet.\nLog one item to keep your streak.</string>

@@ -59,7 +59,7 @@ class Supabase(
     private val prefs: SharedPreferences,
     private val http: Http = UrlConnectionHttp,
     private val clock: Clock = Clock.systemUTC(),
-) : Account, RemoteLogs {
+) : Account, RemoteLogs, RemoteStreaks {
     private val json = Json { ignoreUnknownKeys = true }
     private val sessionLock = Mutex()
     private var session: Session? = prefs.getString(SESSION, null)?.let { saved ->
@@ -92,35 +92,44 @@ class Supabase(
     override suspend fun list(): List<OnlineItem> = buildList {
         do {
             val after = lastOrNull()?.let { "&id=gt.${it.id}" }.orEmpty()
-            val page = decode<List<OnlineItem>>(rest("GET", "select=id,date&order=id&limit=$PAGE$after"))
+            val page = decode<List<OnlineItem>>(rest(LOGS, "GET", "select=id,date&order=id&limit=$PAGE$after"))
             addAll(page)
         } while (page.size == PAGE)
     }
 
     override suspend fun get(ids: List<String>): List<SharedLog> = ids.chunked(IDS_PER_REQUEST).flatMap { part ->
-        decode<List<Row>>(rest("GET", "select=id,date,logged_at,source,section,name,portions&id=${inList(part)}")).map { it.toShared() }
+        decode<List<Row>>(rest(LOGS, "GET", "select=id,date,logged_at,source,section,name,portions&id=${inList(part)}")).map { it.toShared() }
     }
 
     override suspend fun put(items: List<SharedLog>) {
         val userId = user.value?.id ?: throw signedOut()
         items.chunked(ROWS_PER_REQUEST).forEach { part ->
             val rows = part.map { Row(userId, it.id, it.date, Instant.ofEpochMilli(it.loggedAtMillis).toString(), it.source, it.section, it.name, it.portions) }
-            rest("POST", "on_conflict=user_id,id", json.encodeToString(rows))
+            rest(LOGS, "POST", "on_conflict=user_id,id", json.encodeToString(rows))
         }
     }
 
     override suspend fun delete(ids: List<String>) {
-        ids.chunked(IDS_PER_REQUEST).forEach { rest("DELETE", "id=${inList(it)}") }
+        ids.chunked(IDS_PER_REQUEST).forEach { rest(LOGS, "DELETE", "id=${inList(it)}") }
+    }
+
+    override suspend fun streaks(): List<DeviceStreak> =
+        decode<List<StreakRow>>(rest(STREAKS, "GET", "select=device_id,days,reset_at")).map { it.toStreak() }
+
+    override suspend fun putStreak(streak: DeviceStreak) {
+        val userId = user.value?.id ?: throw signedOut()
+        val row = StreakRow(userId, streak.deviceId, streak.days, streak.resetAtMillis?.let { Instant.ofEpochMilli(it).toString() })
+        rest(STREAKS, "POST", "on_conflict=user_id,device_id", json.encodeToString(row))
     }
 
     private fun inList(ids: List<String>) = "in." + URLEncoder.encode(ids.joinToString(",", "(", ")"), "UTF-8")
 
-    private suspend fun rest(method: String, query: String, body: String? = null): String {
+    private suspend fun rest(table: String, method: String, query: String, body: String? = null): String {
         val headers = buildMap {
             put("Authorization", "Bearer ${accessToken()}")
             if (body != null) put("Prefer", "resolution=merge-duplicates,return=minimal")
         }
-        return send(method, "$URL/rest/v1/log_items?$query", headers, body)
+        return send(method, "$URL/rest/v1/$table?$query", headers, body)
     }
 
     private suspend fun auth(path: String, body: JsonObject?, token: String? = null): String =
@@ -214,6 +223,16 @@ class Supabase(
             SharedLog(id, date, OffsetDateTime.parse(loggedAt).toInstant().toEpochMilli(), source, section, name, portions)
     }
 
+    @Serializable
+    private data class StreakRow(
+        @SerialName("user_id") val userId: String? = null,
+        @SerialName("device_id") val deviceId: String,
+        val days: Map<String, Long>,
+        @SerialName("reset_at") val resetAt: String?,
+    ) {
+        fun toStreak() = DeviceStreak(deviceId, days, resetAt?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() })
+    }
+
     companion object {
         const val SIGNED_OUT = "signed_out"
 
@@ -221,6 +240,8 @@ class Supabase(
         private const val URL = "https://lvkpnncqoeliwwrdvcsg.supabase.co"
         private const val PUBLISHABLE_KEY = "sb_publishable_LG_l1ozEXqb-Nx5tstAgWA_o8G1Zd4U"
 
+        private const val LOGS = "log_items"
+        private const val STREAKS = "streaks"
         private const val SESSION = "session"
         private const val REFRESH_MARGIN_SECONDS = 60
         private const val PAGE = 1000

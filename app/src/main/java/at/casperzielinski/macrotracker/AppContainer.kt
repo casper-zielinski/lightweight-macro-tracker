@@ -13,9 +13,14 @@ import at.casperzielinski.macrotracker.domain.LogRepository
 import at.casperzielinski.macrotracker.domain.MealRepository
 import at.casperzielinski.macrotracker.domain.StreakResetStore
 import at.casperzielinski.macrotracker.sync.Account
+import at.casperzielinski.macrotracker.sync.OnlineStreak
 import at.casperzielinski.macrotracker.sync.RemoteLogs
+import at.casperzielinski.macrotracker.sync.StreakSync
 import at.casperzielinski.macrotracker.sync.Supabase
 import at.casperzielinski.macrotracker.sync.SyncStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Manuelle DI. Zugriff über [Context.appContainer]. */
 interface AppContainer {
@@ -27,6 +32,7 @@ interface AppContainer {
     val account: Account
     val remoteLogs: RemoteLogs
     val syncStore: SyncStore
+    val onlineStreak: OnlineStreak
 }
 
 class RoomAppContainer(context: Context) : AppContainer {
@@ -40,6 +46,14 @@ class RoomAppContainer(context: Context) : AppContainer {
     override val account: Account = supabase
     override val remoteLogs: RemoteLogs = supabase
     override val syncStore = SyncStore(database)
+    override val onlineStreak: OnlineStreak = StreakSync(
+        prefs = context.getSharedPreferences("streak", Context.MODE_PRIVATE),
+        logs = logs,
+        resetStore = streakReset,
+        account = supabase,
+        remote = supabase,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    )
 }
 
 val Context.appContainer: AppContainer

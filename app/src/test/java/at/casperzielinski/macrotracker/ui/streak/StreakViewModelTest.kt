@@ -3,10 +3,12 @@ package at.casperzielinski.macrotracker.ui.streak
 import at.casperzielinski.macrotracker.MainDispatcherRule
 import at.casperzielinski.macrotracker.data.fake.FakeRepository
 import at.casperzielinski.macrotracker.domain.Food
+import at.casperzielinski.macrotracker.domain.LoggedDay
 import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Portion
 import at.casperzielinski.macrotracker.domain.Streak
 import at.casperzielinski.macrotracker.domain.StreakResetStore
+import at.casperzielinski.macrotracker.sync.OnlineStreak
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -36,11 +38,25 @@ class StreakViewModelTest {
         }
     }
 
+    private val online = object : OnlineStreak {
+        override val isSignedIn = MutableStateFlow(true)
+        override val days = MutableStateFlow(emptyList<LoggedDay>())
+        override fun refresh() = Unit
+    }
+
+    @Test
+    fun countsDaysFromOtherDevices() = runTest {
+        val viewModel = StreakViewModel(repository, resetStore, online, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        online.days.value = listOf(LoggedDay(today, clock.now), LoggedDay(today.minusDays(1), clock.now))
+        assertEquals(Streak(2, isTodayLogged = true), viewModel.state.value)
+    }
+
     @Test
     fun followsLogsMidnightAndReset() = runTest {
         val oats = Food(name = "Oats", referenceGrams = 100.0, macrosPerReference = Macros(370.0, 13.5, 58.7, 7.0))
         val item = Portion(food = oats.copy(id = repository.saveFood(oats)), grams = 50.0)
-        val viewModel = StreakViewModel(repository, resetStore, clock)
+        val viewModel = StreakViewModel(repository, resetStore, online, clock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         assertEquals(Streak(0, isTodayLogged = false), viewModel.state.value)
 
@@ -52,7 +68,7 @@ class StreakViewModelTest {
 
         // Gestern geloggt, heute nichts: Um Mitternacht ist die Streak weg.
         clock.now = Instant.parse("2027-01-01T08:00:00Z")
-        viewModel.refreshToday()
+        viewModel.refresh()
         assertEquals(0, viewModel.state.value?.days)
 
         repository.log(today.plusDays(1), item)
