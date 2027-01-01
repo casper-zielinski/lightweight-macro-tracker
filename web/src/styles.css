@@ -8,6 +8,7 @@
   --text: #fff;
   --muted: #a6aebc;
   --blue: #1a73dc;
+  --blue-dark: #155fb3;
   --blue-text: #7dbbff;
   --green: #1f8a50;
   --red: #ff9a9a;
@@ -72,8 +73,8 @@ main { display: flex; flex-direction: column; gap: 20px; max-width: 1280px; marg
 .is-today > span b { color: var(--blue-text); }
 
 .log-view { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; }
-.fab { position: fixed; right: max(24px, calc(50vw - 380px)); bottom: 24px; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px 0 18px; border-radius: 28px; background: #ff7a59; color: #1c0d08; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .5); }
-.fab:hover { background: #ff8d70; }
+.fab { position: fixed; right: max(24px, calc(50vw - 380px)); bottom: 24px; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px 0 18px; border-radius: 28px; background: var(--blue); color: #1c0d08; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .5); }
+.fab:hover { background: var(--blue-dark); }
 .day-head { flex-wrap: wrap; align-items: baseline; }
 .day-head h1 { flex-basis: 260px; }
 .totals { display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--muted); font-size: 14px; }
@@ -120,7 +121,7 @@ main { display: flex; flex-direction: column; gap: 20px; max-width: 1280px; marg
 .library { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 20px; min-height: 0; }
 .box { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 8px 0 20px; border: 1px solid #232836; border-radius: 20px; background: #0b0d12; }
 .box > .row { padding-right: 12px; }
-.box-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 0 12px 16px 0; overflow-y: auto; }
+.box-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 0 12px 16px 0; overflow-y: auto; scrollbar-width: none; }
 .box-list .log { flex: none; }
 
 .menu { position: relative; }
@@ -189,7 +190,7 @@ dialog footer, .food-form footer { display: flex; flex-wrap: wrap; justify-conte
   .library-tabs { display: flex; }
   .library { grid-template-columns: minmax(0, 1fr); }
   .show-meals .foods, .show-foods .meals, .box > .row h2 { display: none; }
-  .box { padding: 12px 4px 0 12px; }
+  .box { padding: 12px 4px 4px 12px; }
   .box > .row { justify-content: flex-end; padding-right: 8px; }
   .box-list { padding-right: 8px; }
   .fab { right: 16px; bottom: 16px; }
