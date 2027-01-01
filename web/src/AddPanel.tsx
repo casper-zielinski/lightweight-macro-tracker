@@ -1,5 +1,5 @@
-import { useId, useState } from 'react'
-import { MacroLine } from './components'
+import { useState } from 'react'
+import { Dialog, MacroLine } from './components'
 import { mealEntries, search, useRecents, withMeals, type Library } from './data'
 import { db } from './db'
 import { formatDate, itemMacros, itemTitle, type Food, type Item, type Section } from './domain'
@@ -10,16 +10,19 @@ import { useToast } from './toast'
 
 const TABS = ['Recent', 'My Meals', 'Create'] as const
 
-/** Loggt auf [date]. Plus loggt sofort, der Name öffnet das Item vorher zum Anpassen. */
-export function AddPanel({ date, sections, library, sectionId, onSection }: {
-  date: string; sections: Section[]; library: Library; sectionId: string | null; onSection: (id: string | null) => void
+// Am Handy würde sonst sofort die Tastatur aufgehen.
+const hasKeyboard = matchMedia('(pointer: fine)').matches
+
+/** Loggt auf [date]. Plus loggt sofort, der Name öffnet das Item vorher zum Anpassen. Bleibt offen, um mehrere zu loggen. */
+export function AddDialog({ date, sections, library, initialSection = null, onClose }: {
+  date: string; sections: Section[]; library: Library; initialSection?: string | null; onClose: () => void
 }) {
+  const [sectionId, setSectionId] = useState(initialSection)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Recent')
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState<Item | null>(null)
   const [formKey, setFormKey] = useState(0)
   const toast = useToast()
-  const titleId = useId()
   const recents = useRecents(library)
   const section = sections.some((s) => s.id === sectionId) ? sectionId : null
 
@@ -41,15 +44,16 @@ export function AddPanel({ date, sections, library, sectionId, onSection }: {
   }
 
   return (
-    <aside className="panel" aria-labelledby={titleId}>
-      <div className="row">
-        <h2 id={titleId} className="grow">Add to {formatDate(date, { month: 'short', day: 'numeric' })}</h2>
-        <button type="button" className="text" onClick={() => setDraft({ name: null, portions: [] })}>New meal</button>
-      </div>
+    <Dialog
+      className="add-dialog"
+      title={`Add to ${formatDate(date, { month: 'short', day: 'numeric' })}`}
+      action={<button type="button" className="text" onClick={() => setDraft({ name: null, portions: [] })}>New meal</button>}
+      onClose={onClose}
+    >
       {sections.length > 0 && (
         <label className="field">
           Section
-          <select value={section ?? ''} onChange={(e) => onSection(e.target.value || null)}>
+          <select value={section ?? ''} onChange={(e) => setSectionId(e.target.value || null)}>
             <option value="">No section</option>
             {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
@@ -64,9 +68,9 @@ export function AddPanel({ date, sections, library, sectionId, onSection }: {
         <>
           <label className="field">
             Search foods and meals
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" data-autofocus={hasKeyboard || undefined} value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <ul className="results">
+          <ul className="results" tabIndex={-1}>
             {entries.slice(0, 60).map(({ key, item }) => {
               const title = itemTitle(item, library.foods)
               return (
@@ -99,7 +103,7 @@ export function AddPanel({ date, sections, library, sectionId, onSection }: {
           ]}
         />
       )}
-    </aside>
+    </Dialog>
   )
 }
 

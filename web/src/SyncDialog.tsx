@@ -62,7 +62,7 @@ function SignIn() {
       {sent ? (
         <label className="field">Code<input key="code" autoFocus inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => { setCode(e.target.value); setError('') }} /></label>
       ) : (
-        <label className="field">Email<input key="email" autoFocus type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); setError('') }} /></label>
+        <label className="field">Email<input key="email" data-autofocus type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); setError('') }} /></label>
       )}
       <p className="error" role="alert">{error}</p>
       <footer>

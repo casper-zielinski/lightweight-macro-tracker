@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { parseNumber, type Macros } from './domain'
 import { CloseIcon, MinusIcon, MoreIcon, PlusIcon } from './icons'
 
@@ -19,26 +19,33 @@ export function MacroTotals({ macros }: { macros: Macros }) {
   return <div className="totals">{values.map(([value, label]) => <span key={label}><b>{value}</b> {label}</span>)}</div>
 }
 
-/** Fragt vor dem Schließen nach, wenn [dirty] gesetzt ist. */
-export function Dialog({ title, onClose, dirty = false, children }: { title: string; onClose: () => void; dirty?: boolean; children: ReactNode }) {
+/** Fragt vor dem Schließen nach, wenn [dirty] gesetzt ist. [action] steht neben dem Titel. */
+export function Dialog({ title, onClose, dirty = false, action, className, children }: {
+  title: string; onClose: () => void; dirty?: boolean; action?: ReactNode; className?: string; children: ReactNode
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
   }, [])
   const close = () => (dirty ? setAsking(true) : onClose())
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-labelledby={titleId}
+      onPointerDown={(e) => { if (e.target === e.currentTarget && isOutside(e)) close() }}
       onCancel={(e) => { e.preventDefault(); if (e.target === e.currentTarget) close() }}
       // Lässt der Browser sich nicht aufhalten (zweimal Escape), muss der State folgen.
       onClose={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       <header>
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId} className="grow">{title}</h2>
+        {action}
         <button type="button" className="icon" aria-label="Close" onClick={close}><CloseIcon /></button>
       </header>
       {asking && (
@@ -51,6 +58,12 @@ export function Dialog({ title, onClose, dirty = false, children }: { title: str
       {children}
     </dialog>
   )
+}
+
+/** Ein Klick auf den Hintergrund trifft das Dialog-Element selbst, aber neben seiner Fläche. */
+function isOutside(e: PointerEvent<HTMLDialogElement>) {
+  const box = e.currentTarget.getBoundingClientRect()
+  return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom
 }
 
 export function ConfirmDialog({ title, text, action, onConfirm, onClose }: { title: string; text: string; action: string; onConfirm: () => void; onClose: () => void }) {
@@ -72,7 +85,7 @@ export function Menu({ label, actions }: { label: string; actions: MenuAction[] 
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const outside = (e: globalThis.PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])

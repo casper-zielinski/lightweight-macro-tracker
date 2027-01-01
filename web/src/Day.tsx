@@ -3,16 +3,16 @@ import { ConfirmDialog, Dialog, MacroLine, Menu, round } from './components'
 import { useSections, type Library } from './data'
 import { db } from './db'
 import { addDays, formatDate, isDate, itemMacros, itemTitle, sum, type LogItem, type Section } from './domain'
-import { SourceIcon } from './icons'
+import { PlusIcon, SourceIcon } from './icons'
 import { ItemEditor } from './ItemEditor'
 import { saveTemplate } from './AddPanel'
 import { useToast } from './toast'
 
 const DRAG_TYPE = 'application/x-macro-log'
 
-/** Die Einträge eines Tages mit ihren Sections. [compact] ist die schmale Spalte im Plan. */
-export function DayList({ date, logs, sections, library, compact = false }: {
-  date: string; logs: LogItem[]; sections: Section[]; library: Library; compact?: boolean
+/** Die Einträge eines Tages mit ihren Sections. [compact] ist die schmale Spalte im Plan. Mit [onAdd] hat jede Section ein Plus. */
+export function DayList({ date, logs, sections, library, compact = false, onAdd }: {
+  date: string; logs: LogItem[]; sections: Section[]; library: Library; compact?: boolean; onAdd?: (sectionId: string) => void
 }) {
   const [editing, setEditing] = useState<LogItem | null>(null)
   const [renaming, setRenaming] = useState<Section | null>(null)
@@ -31,6 +31,7 @@ export function DayList({ date, logs, sections, library, compact = false }: {
             <div className="row section-head">
               <h3 className="grow">{section.name}</h3>
               <span className="muted">{round(sum(group.map((l) => itemMacros(l, library.foods))).kcal)} cal</span>
+              {onAdd && <button type="button" className="icon plus" aria-label={`Add to ${section.name}`} onClick={() => onAdd(section.id)}><PlusIcon /></button>}
               {!compact && (
                 <Menu
                   label={`${section.name} options`}
@@ -168,7 +169,7 @@ export function SectionDialog({ title, name = '', action, onSave, onClose }: {
   return (
     <Dialog title={title} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) { onSave(value.trim()); onClose() } }}>
-        <label className="field">Name<input autoFocus value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <label className="field">Name<input data-autofocus value={value} onChange={(e) => setValue(e.target.value)} /></label>
         <footer>
           <button type="button" className="outline" onClick={onClose}>Cancel</button>
           <button type="submit" className="primary" disabled={!value.trim()}>{action}</button>
