@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { SharedLog } from './domain'
+import type { RemoteStreaks } from './streak/sync'
 import type { Remote } from './sync'
 
 // Beides ist öffentlich. Was ein Nutzer sehen und ändern darf, regelt die Datenbank (supabase/migrations).
@@ -52,6 +53,19 @@ export function supabaseRemote(client: SupabaseClient, userId: string): Remote {
     },
     async remove(ids) {
       for (const part of chunks(ids, IDS_PER_REQUEST)) await client.from(TABLE).delete().in('id', part).throwOnError()
+    },
+  }
+}
+
+export function supabaseStreaks(client: SupabaseClient, userId: string): RemoteStreaks {
+  return {
+    async all() {
+      const { data } = await client.from('streaks').select('device_id, days, reset_at').throwOnError()
+      return data.map((r) => ({ deviceId: r.device_id, days: r.days, resetAt: r.reset_at && Date.parse(r.reset_at) }))
+    },
+    async put({ deviceId, days, resetAt }) {
+      const row = { user_id: userId, device_id: deviceId, days, reset_at: resetAt && new Date(resetAt).toISOString() }
+      await client.from('streaks').upsert(row, { onConflict: 'user_id,device_id' }).throwOnError()
     },
   }
 }

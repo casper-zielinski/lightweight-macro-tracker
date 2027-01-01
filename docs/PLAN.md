@@ -111,6 +111,7 @@ Regeln:
 - Jeder Tag mit mindestens einem Eintrag zählt, ein Tag ohne setzt auf 0. Solange heute noch läuft, bricht nichts ab.
 - Nachgetragene Tage zählen, vorausgeplante erst, wenn sie da sind.
 - Reset nur nach Rückfrage. Danach zählt, was ab diesem Moment für heute oder später geloggt wird. Der Reset ist nicht im Backup.
+- Mit Account zählt die Streak alle Geräte zusammen, siehe Abschnitt 10.
 - Der Dino wächst in 11 Stufen ab Tag 0, 3, 14, 30, 60, 90, 130, 180, 240, 300 und 366 (`DinoStage`), vom Ei bis zum T-Rex. Die Zeichnungen sind eigene Vektordaten in `DinoArt.kt`.
 
 **Add Food** (Tabs: Home / My Meals / Create, Suche über Meal- und Food-Namen):
@@ -193,10 +194,11 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 - **Kein Auto-Fetch:** Beim Öffnen fragt die App nur im Hintergrund, ob es Neues gibt, und nur wenn man eingeloggt ist. Das darf den Start nicht bremsen.
 - **Kopien:** Wird ein Item später im Web geändert, bleibt die geholte Version am Handy, wie sie ist.
 - **Änderungen bleiben lokal:** Ändert man ein geholtes Item, gilt das nur auf diesem Gerät, bis man es hochlädt. Erst der Upload ändert die Online-Version dieses Items.
-- **Hochladen per Button:** Hinter dem Wolken-Icon stehen lokal geloggte und lokal geänderte Items zum Hochladen. Nichts geht automatisch hoch. Danach kann man sie in der Web App holen.
+- **Hochladen per Button:** Hinter dem Wolken-Icon stehen lokal geloggte und lokal geänderte Items zum Hochladen. Kein Item geht automatisch hoch. Danach kann man sie in der Web App holen.
 - **Neues anzeigen:** Hinweis mit Anzahl auf Home und am Wolken-Icon. Man wählt aus, welche Items man holt, voreingestellt sind alle.
 - **Web App:** in diesem Repo im Ordner `web/`.
 
+- **Streak automatisch:** Mit Account zeigen alle Geräte dieselbe Streak, ohne dass man etwas drückt (Casper, 01.01.2027). Online liegen dafür nur die Tage und der Reset.
 - **Umfang:** Nur geloggte Items (mit ihren Foods und Sections). My Meals und die Food-Liste werden nicht synchronisiert.
 - **Die Wolke gilt für den gewählten Tag:** Sie holt und lädt den Stand dieses Tages, immer von Hand. Auf andere Tage mit Neuem weist sie hin. Die Web App kann zusätzlich alle Tage auf einmal.
 - **Code per Gmail:** Den Login-Code verschickt ein Gmail-Konto als SMTP-Zugang von Supabase.
@@ -227,6 +229,13 @@ Regeln für jeden Client (`web/src/sync.ts` und `sync/SyncStore.kt`, beide mit d
 - Nicht gewünschte Items lassen sich ausblenden, online bleiben sie.
 - Zum Hochladen angeboten werden eigene Einträge und geänderte geholte. Einträge des anderen Geräts aus einem importierten Backup nicht, das andere Gerät hat sie schon.
 
+**Streak:** Tabelle `streaks`, eine Zeile je Gerät, ebenfalls mit RLS. Regeln in `web/src/streak/sync.ts` und `sync/StreakSync.kt`:
+- Jedes Gerät schreibt nur seine Zeile: je Tag der Zeitpunkt des letzten Eintrags. Gezählt werden alle Zeilen zusammen.
+- Löscht man den einzigen Eintrag eines Tages, zählt der Tag von diesem Gerät nicht mehr.
+- Der späteste Reset gilt auf allen Geräten.
+- Abgeglichen wird beim Öffnen und kurz nach jeder Änderung. Offline gilt der letzte bekannte Stand.
+- Nach dem Abmelden zählt wieder nur das Gerät.
+
 **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur an Mitglieder des Projekts, nur 2 E-Mails pro Stunde, und bei Gratis-Projekten seit Juni 2026 ist die Vorlage fest (Link statt Code). Für die Web App reicht das zum Testen.
 Das Handy braucht den Code, deshalb der eigene Versand über Gmail:
 1. Google-Konto mit Bestätigung in zwei Schritten, dann unter https://myaccount.google.com/apppasswords ein App-Passwort anlegen.
@@ -245,7 +254,7 @@ Das Handy braucht den Code, deshalb der eigene Versand über Gmail:
 - **Log:** Wochenleiste, Tag mit Summen und Sections, alles in einer mittigen Spalte. "Add food" und das Plus an jeder Section öffnen ein Fenster in der Mitte mit den Tabs Recent, My Meals und Create. Plus loggt sofort, Antippen öffnet das Item vorher zum Anpassen.
 - **Plan:** die ganze Woche nebeneinander. Items per Drag & Drop auf andere Tage und Sections ziehen, ganze Tage kopieren (hängt an, ersetzt nichts).
 - **Foods and meals:** Foods und Vorlagen anlegen, ändern, löschen. Zwei Boxen, so hoch wie das Fenster, gescrollt wird darin. Auf schmalen Bildschirmen zwei Tabs.
-- **Streak:** Kopf mit Zahl oben rechts, gleiche Regeln, Stufen und Zeichnungen wie in der App. Gezählt wird, was in diesem Browser liegt (geloggt, geholt oder importiert), auch der Reset gilt nur dort. `web/src/streak/art.ts` ist eine Kopie von `DinoArt.kt`, ein Test meldet Unterschiede.
+- **Streak:** Kopf mit Zahl oben rechts, gleiche Regeln, Stufen und Zeichnungen wie in der App. Ohne Account zählt nur dieser Browser. `web/src/streak/art.ts` ist eine Kopie von `DinoArt.kt`, ein Test meldet Unterschiede.
 - **Symbole:** Globus = in der Web App geloggt, Handy = kommt aus der App.
 - **Backup:** dasselbe Dateiformat wie die App, Version 3. Die App lehnt unbekannte Felder ab, neue Felder brauchen deshalb eine neue Version auf beiden Seiten.
 - **Dependencies:** supabase-js (Login und Datenbank, wird erst beim Anmelden geladen), React (UI), Dexie (IndexedDB mit Transaktionen und Live-Abfragen), Vite und Vitest zum Bauen und Testen.

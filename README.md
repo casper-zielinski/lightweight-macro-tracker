@@ -1,24 +1,63 @@
 # Lightweight Macro Tracker
 
-Eine schlanke Android-App, mit der ich Foods und Meals schnell logge und pro Tag kcal, Protein, Carbs und Fett sehe.
-Offline nutzbar, Account nur optional für den Sync mit der Web App, keine Werbung, kein Tracking.
+Foods und Meals schnell loggen und pro Tag kcal, Protein, Carbs und Fett sehen. Als Android-App und als Web App.
+Offline nutzbar, Account nur optional für den Sync, keine Werbung, kein Tracking.
 
-## Download
+**[Web App öffnen](https://macrotracker-casper-zielinskis-projects.vercel.app)** · **[Android-App herunterladen](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk)** · **[Mock-up ansehen](https://claude.ai/artifact/JaJS9fVwqoL6Ez4PkHHAhd#page-dcb81aee8d83)**
 
-**[macro-tracker.apk herunterladen](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk)** (Android 8.0 oder neuer)
+<img src="docs/screenshots/web-log.png" alt="Web App: ein Tag mit Summen, Sections und Einträgen">
 
-1. Den Link am Handy öffnen und die Datei herunterladen.
+| Woche planen | Streak |
+|---|---|
+| <img src="docs/screenshots/web-plan.png" alt="Web App: die ganze Woche nebeneinander"> | <img src="docs/screenshots/web-streak.png" alt="Web App: Streak-Fenster mit Dino"> |
+
+Die Web App auf einem schmalen Bildschirm:
+
+| Tag | Add food | Streak |
+|---|---|---|
+| <img src="docs/screenshots/mobile-log.png" width="240" alt="Tag mit Einträgen"> | <img src="docs/screenshots/mobile-add-food.png" width="240" alt="Food hinzufügen"> | <img src="docs/screenshots/mobile-streak.png" width="240" alt="Streak-Fenster"> |
+
+Alle Screenshots zeigen Beispieldaten.
+
+## Was die App kann
+
+- Eigene Foods anlegen (Werte pro frei wählbarer Grammzahl)
+- Meals zusammenstellen, benennen und wiederverwenden
+- Aus den zuletzt geloggten Einträgen mit wenigen Taps loggen
+- Tagesübersicht mit Wochenleiste und eigenen Sections, auch zum Vorausplanen
+- Mengen ändern und Foods tauschen, ohne andere Tage zu verändern
+- Streak mit einem Dino, der in 11 Stufen vom Ei zum T-Rex wächst
+- JSON-Backup, das zwischen App und Web App funktioniert
+- Nur Android: Homescreen-Widget
+- Nur Web: die ganze Woche nebeneinander, Items per Drag & Drop verschieben
+
+Bewusst nicht dabei: Tagesziele, Statistiken, Gewicht, Wasser, Social.
+
+## Account und Sync
+
+Ohne Account bleibt alles auf dem Gerät. Mit Account (Login per E-Mail, ohne Passwort):
+
+- **Log-Items** gehen nur von Hand hoch und runter, über die Wolke oben rechts. Geholte Items werden angehängt, nichts wird ersetzt.
+- **Die Streak** gleicht sich von selbst ab. Online liegen dafür nur die geloggten Tage und der Zeitpunkt des letzten Resets.
+
+Details in [docs/PLAN.md, Abschnitt 10](docs/PLAN.md#10-supabase-sync-v2).
+
+## Android-App installieren
+
+Braucht Android 8.0 oder neuer.
+
+1. [macro-tracker.apk](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk) am Handy herunterladen.
 2. Die APK antippen und die Installation aus dieser Quelle erlauben, wenn Android danach fragt.
 
 Gut zu wissen:
 
 - Es ist ein Debug-Build zum Ausprobieren, nicht aus dem Play Store.
 - Beim ersten Start sind ein paar Beispiel-Foods und Meals angelegt.
-- Jede neue APK ist anders signiert. Ein Update geht deshalb nur nach dem Deinstallieren, dabei gehen die geloggten Daten verloren.
+- Jede neue APK ist anders signiert. Ein Update geht deshalb nur nach dem Deinstallieren, und dabei gehen die geloggten Daten verloren. Vorher im Menü ein Backup exportieren und danach wieder importieren.
 
-## Web App (Vorschau)
+## Web App lokal starten
 
-Loggen und die Woche planen im Browser. Alles bleibt lokal im Browser gespeichert. Ein Account ist nur für den Sync über die Wolke nötig. Braucht [Node.js](https://nodejs.org) 22 oder neuer:
+Braucht [Node.js](https://nodejs.org) 22 oder neuer:
 
 ```sh
 cd web
@@ -27,19 +66,6 @@ npm run dev   # http://localhost:3000
 ```
 
 Vercel baut die Web App bei jedem Push auf `main`.
-
-Eigene Daten aus der Android-App: dort im Menü Export, in der Web App im Menü Import.
-
-## Was V1 kann
-
-- Eigene Foods anlegen (Werte pro frei wählbarer Grammzahl)
-- Meals zusammenstellen, benennen und wiederverwenden
-- Aus den zuletzt geloggten Einträgen mit wenigen Taps loggen
-- Tagesübersicht mit Wochenleiste, auch zum Vorausplanen
-- Mengen ändern und Foods tauschen, ohne andere Tage zu verändern
-- Homescreen-Widget und JSON-Backup
-
-Bewusst nicht dabei: Tagesziele, Statistiken, Gewicht, Wasser, Social.
 
 ## Ablauf
 
@@ -56,16 +82,10 @@ flowchart TD
     Log --> Home
 ```
 
-## Design-Vorlage
+## Design
 
-Die Screenshots stammen aus der App **SnapCalorie** und dienen nur als Vorlage für das Layout. Sie zeigen nicht diese App.
-
-| Home: Tagessummen | Home: Einträge | Add Food | Meal-Detail |
-|---|---|---|---|
-| <img src="docs/WhatsApp%20Image%202026-12-25%20at%2013.11.31%20%281%29.jpeg" width="200" alt="Home oben"> | <img src="docs/WhatsApp%20Image%202026-12-25%20at%2013.20.30.jpeg" width="200" alt="Home unten"> | <img src="docs/WhatsApp%20Image%202026-12-25%20at%2013.11.32%20%281%29.jpeg" width="200" alt="Add Food"> | <img src="docs/WhatsApp%20Image%202026-12-25%20at%2013.11.32.jpeg" width="200" alt="Meal-Detail"> |
-
-Geplante Abweichungen: keine Bögen und Balken, keine Mahlzeittypen und Uhrzeiten, ein blaues und ein grünes Plus.
-Details in [docs/PLAN.md](docs/PLAN.md).
+Entwurf der Web App und des Syncs: [Mock-up](https://claude.ai/artifact/JaJS9fVwqoL6Ez4PkHHAhd#page-dcb81aee8d83).
+Das Layout der Android-App orientiert sich an SnapCalorie, die Vorlagen und Abweichungen stehen in [docs/PLAN.md](docs/PLAN.md).
 
 ## Datenmodell
 
@@ -75,18 +95,9 @@ Quelle: [docs/datamodel.mmd](docs/datamodel.mmd)
 
 ## Tech
 
-Kotlin, Jetpack Compose, Material 3, MVVM, Room, Coroutines/Flow, Glance. minSdk 26. Einzige Permission ist Internet, nur für Login und Sync.
-
-## Meilensteine
-
-| # | Inhalt |
-|---|---|
-| M0 | Android-Projekt und CI |
-| M1 | Datenmodell, Room, Berechnung |
-| M2 | Food anlegen und loggen |
-| M3 | Home mit Wochenleiste (erste nutzbare Version) |
-| M4 | My Meals und Meal-Detail |
-| M5 | Widget und Backup |
+- **Android:** Kotlin, Jetpack Compose, Material 3, MVVM, Room, Coroutines/Flow, Glance. minSdk 26. Einzige Permission ist Internet, nur für Login und Sync.
+- **Web:** React, TypeScript, Vite, Dexie (IndexedDB).
+- **Sync:** Supabase (Postgres mit Row Level Security, Login per E-Mail). Migrationen in [supabase/migrations](supabase/migrations).
 
 ## Entwicklung
 

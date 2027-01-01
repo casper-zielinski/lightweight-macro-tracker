@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Antwortet so wie Supabase, mit einer Tabelle im Speicher. */
 class FakeSupabaseServer : Http {
     val rows = sortedMapOf<String, JsonObject>()
+    val streaks = mutableMapOf<String, JsonObject>()
     val requests = mutableListOf<HttpRequest>()
     var isOffline = false
     var acceptsRefresh = true
@@ -32,8 +33,24 @@ class FakeSupabaseServer : Http {
                 if (request.json()["token"]?.jsonPrimitive?.content == CODE) session() else error(403, "otp_expired")
             "/auth/v1/token" -> if (acceptsRefresh) session() else error(400, "refresh_token_not_found")
             "/rest/v1/log_items" -> table(request, query)
+            "/rest/v1/streaks" -> streakTable(request, query)
             else -> error(404, "not_found")
         }
+    }
+
+    private fun streakTable(request: HttpRequest, query: Map<String, String>): HttpResponse {
+        // Mehrere Geräte sind gleichzeitig angemeldet.
+        if (!request.headers["Authorization"].orEmpty().startsWith("Bearer token")) return error(401, "PGRST301")
+        if (request.method == "GET") {
+            val columns = query.getValue("select").split(",")
+            return HttpResponse(200, JsonArray(streaks.values.map { row -> JsonObject(columns.associateWith(row::getValue)) }).toString())
+        }
+        check(request.method == "POST" && query["on_conflict"] == "user_id,device_id")
+        check("merge-duplicates" in request.headers.getValue("Prefer"))
+        val row = request.json()
+        check(row.getValue("user_id").jsonPrimitive.content == USER_ID)
+        streaks[row.getValue("device_id").jsonPrimitive.content] = row
+        return HttpResponse(201, "")
     }
 
     private fun table(request: HttpRequest, query: Map<String, String>): HttpResponse {
