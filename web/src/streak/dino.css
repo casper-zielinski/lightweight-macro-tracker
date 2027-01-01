@@ -1,0 +1,36 @@
+/* Zeiten und Wege wie in `ui/streak/DinoScene.kt`. Ohne Bewegung steht der Dino einfach da. */
+.dino { --step: 1.5s; display: block; width: 100%; overflow: hidden; }
+.dino.walk { --step: .7s; }
+.dino.run { --step: .32s; }
+.dino-glow { opacity: .6; }
+.dino-glow.faint { opacity: .3; }
+.dino-particle { opacity: .7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dino-step { animation: dino-turn var(--step) cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+  .dino-bob { animation: dino-bob var(--step) cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+  .dino-speed { animation: dino-fade var(--step) cubic-bezier(.4, 0, .2, 1) infinite alternate; --low: .4; }
+  .dino-sway { animation: dino-turn 1.9s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+  .dino-hop { animation: dino-bob 1.9s cubic-bezier(.4, 0, .2, 1) infinite alternate; --up: -5px; }
+  .dino-pulse { animation: dino-fade 1.3s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+  .dino-glow { animation: dino-fade 1.3s cubic-bezier(.4, 0, .2, 1) infinite alternate; --low: .45; --high: .8; }
+  .dino-glow.faint { --low: .25; --high: .4; }
+  .dino-bolts { animation: dino-bolts 1.3s linear infinite alternate; }
+  .dino-rays { animation: dino-spin 40s linear infinite; }
+  .dino-roar { animation: dino-roar 5s linear infinite; }
+  .dino-blink { animation: dino-blink 4s linear infinite; }
+  .dino-particle { animation: dino-rise 4s linear infinite; }
+  .dino-particle.falls { animation-name: dino-fall; }
+}
+
+@keyframes dino-turn { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
+@keyframes dino-bob { to { transform: translateY(var(--up, -4px)); } }
+@keyframes dino-fade { from { opacity: var(--low, .5); } to { opacity: var(--high, 1); } }
+@keyframes dino-spin { to { transform: rotate(360deg); } }
+/* Ruhe, dann reißt er das Maul auf, hält kurz und schließt es wieder. */
+@keyframes dino-roar { 0%, 50%, 100% { transform: rotate(var(--from)); } 60%, 85% { transform: rotate(var(--to)); } }
+@keyframes dino-blink { 0%, 95% { transform: none; } 95.1%, 100% { transform: scaleY(.1); } }
+/* Blitze zucken nur kurz auf. */
+@keyframes dino-bolts { 0%, 44% { opacity: .12; } 44.1%, 100% { opacity: 1; } }
+@keyframes dino-rise { 0%, 100% { opacity: 0; } 25%, 75% { opacity: .75; } 50% { opacity: 1; } to { transform: translateY(-90px); } }
+@keyframes dino-fall { 0%, 100% { opacity: 0; } 25%, 75% { opacity: .75; } 50% { opacity: 1; } from { transform: translateY(-90px); } to { transform: none; } }

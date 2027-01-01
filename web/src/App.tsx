@@ -6,6 +6,7 @@ import { useLibrary } from './data'
 import { db } from './db'
 import { isDate, today } from './domain'
 import { CloudIcon } from './icons'
+import { StreakAction } from './streak/StreakAction'
 import { SyncDialog } from './SyncDialog'
 import { useToast } from './toast'
 import { LibraryView, LogView, PlanView } from './views'
@@ -61,6 +62,7 @@ export function App() {
           ))}
         </nav>
         <span className="muted saved">{user && pending.length > 0 ? `${pending.length} not uploaded` : 'Saved in this browser'}</span>
+        <StreakAction />
         <button type="button" className="icon cloud" aria-label={news ? `Sync, ${news} new` : 'Sync'} onClick={() => setSyncing(true)}>
           <CloudIcon />
           {news > 0 && <span className="badge" aria-hidden="true">{news > 99 ? '99+' : news}</span>}
