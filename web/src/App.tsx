@@ -74,7 +74,7 @@ export function App() {
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = '' }}
         />
       </header>
-      <main>
+      <main className={route.view === 'library' ? 'fit' : undefined}>
         {news > 0 && (
           <button type="button" className="news" onClick={() => setSyncing(true)}>
             <CloudIcon />

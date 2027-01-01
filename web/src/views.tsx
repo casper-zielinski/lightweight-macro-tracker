@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AddPanel, saveTemplate } from './AddPanel'
+import { AddDialog, saveTemplate } from './AddPanel'
 import { ConfirmDialog, Dialog, MacroLine, MacroTotals, Menu, round } from './components'
 import { useRange, type Library } from './data'
 import { CopyDayDialog, DayList, SectionDialog } from './Day'
@@ -29,14 +29,15 @@ export function LogView({ date, library, onDate }: ViewProps) {
   const week = weekOf(date)
   const data = useRange(week[0]!, week[6]!)
   const [dialog, setDialog] = useState<'section' | 'copy' | null>(null)
-  const [sectionId, setSectionId] = useState<string | null>(null)
+  /** Offen mit dieser Section, null ohne Section, undefined zu. */
+  const [adding, setAdding] = useState<string | null>()
   if (!data) return null
   const logs = data.logs.filter((l) => l.date === date)
   const sections = data.sections.filter((s) => s.date === date)
   const kcalOn = (day: string) => sum(data.logs.filter((l) => l.date === day).map((l) => itemMacros(l, library.foods))).kcal
 
   return (
-    <>
+    <div className="log-view">
       <WeekHeader date={date} onDate={onDate} />
       <div className="week">
         {week.map((day) => (
@@ -46,32 +47,31 @@ export function LogView({ date, library, onDate }: ViewProps) {
           </button>
         ))}
       </div>
-      <div className="columns">
-        <div className="main">
-          <div className="row day-head">
-            <h1 className="grow">{formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h1>
-            <MacroTotals macros={sum(logs.map((l) => itemMacros(l, library.foods)))} />
-          </div>
-          {logs.length === 0 && sections.length === 0 && <p className="empty">Nothing logged yet. Add foods and meals with the plus next to them.</p>}
-          <DayList date={date} logs={logs} sections={sections} library={library} />
-          <div className="row">
-            <button type="button" className="outline" onClick={() => setDialog('section')}>Add section</button>
-            {logs.length > 0 && <button type="button" className="outline" onClick={() => setDialog('copy')}>Copy day</button>}
-          </div>
-          {logs.length > 0 && (
-            <div className="legend">
-              <span><SourceIcon source="WEB" size={16} /> Logged in the web app</span>
-              <span><SourceIcon source="PHONE" size={16} /> Logged on your phone</span>
-            </div>
-          )}
-        </div>
-        <AddPanel key={date} date={date} sections={sections} library={library} sectionId={sectionId} onSection={setSectionId} />
+      <div className="row day-head">
+        <h1 className="grow">{formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h1>
+        <MacroTotals macros={sum(logs.map((l) => itemMacros(l, library.foods)))} />
       </div>
+      {logs.length === 0 && sections.length === 0 && <p className="empty">Nothing logged yet. Add your first food or meal.</p>}
+      <DayList date={date} logs={logs} sections={sections} library={library} onAdd={setAdding} />
+      <div className="row">
+        <button type="button" className="outline" onClick={() => setDialog('section')}>Add section</button>
+        {logs.length > 0 && <button type="button" className="outline" onClick={() => setDialog('copy')}>Copy day</button>}
+      </div>
+      {logs.length > 0 && (
+        <div className="legend">
+          <span><SourceIcon source="WEB" size={16} /> Logged in the web app</span>
+          <span><SourceIcon source="PHONE" size={16} /> Logged on your phone</span>
+        </div>
+      )}
+      <button type="button" className="fab" onClick={() => setAdding(null)}><PlusIcon /> Add food</button>
+      {adding !== undefined && (
+        <AddDialog date={date} sections={sections} library={library} initialSection={adding} onClose={() => setAdding(undefined)} />
+      )}
       {dialog === 'section' && (
-        <SectionDialog title="Add section" action="Add" onSave={async (name) => setSectionId(await db.addSection(date, name))} onClose={() => setDialog(null)} />
+        <SectionDialog title="Add section" action="Add" onSave={(name) => db.addSection(date, name)} onClose={() => setDialog(null)} />
       )}
       {dialog === 'copy' && <CopyDayDialog date={date} onClose={() => setDialog(null)} />}
-    </>
+    </div>
   )
 }
 
@@ -81,7 +81,6 @@ export function PlanView({ date, library, onDate, onOpenDay }: ViewProps & { onO
   const [adding, setAdding] = useState<string | null>(null)
   const [copying, setCopying] = useState<string | null>(null)
   const [naming, setNaming] = useState<string | null>(null)
-  const [sectionId, setSectionId] = useState<string | null>(null)
   if (!data) return null
   const on = <T extends { date: string }>(rows: T[], day: string) => rows.filter((r) => r.date === day)
 
@@ -111,17 +110,14 @@ export function PlanView({ date, library, onDate, onOpenDay }: ViewProps & { onO
                 <small>P {round(macros.proteinG)} · C {round(macros.carbsG)} · F {round(macros.fatG)}</small>
               </div>
               <DayList compact date={day} logs={logs} sections={on(data.sections, day)} library={library} />
-              <button type="button" className="outline" aria-label={`Add to ${name}`} onClick={() => { setSectionId(null); setAdding(day) }}><PlusIcon /> Add</button>
+              <button type="button" className="outline" aria-label={`Add to ${name}`} onClick={() => setAdding(day)}><PlusIcon /> Add</button>
             </section>
           )
         })}
       </div>
       <p className="muted">Drag items to another day or section.</p>
       {adding && (
-        <Dialog title={formatDate(adding, { weekday: 'long', month: 'short', day: 'numeric' })} onClose={() => setAdding(null)}>
-          <AddPanel date={adding} sections={on(data.sections, adding)} library={library} sectionId={sectionId} onSection={setSectionId} />
-          <footer><button type="button" className="primary" onClick={() => setAdding(null)}>Done</button></footer>
-        </Dialog>
+        <AddDialog date={adding} sections={on(data.sections, adding)} library={library} onClose={() => setAdding(null)} />
       )}
       {copying && <CopyDayDialog date={copying} onClose={() => setCopying(null)} />}
       {naming && <SectionDialog title="Add section" action="Add" onSave={(name) => db.addSection(naming, name)} onClose={() => setNaming(null)} />}
@@ -134,6 +130,8 @@ export function LibraryView({ library }: { library: Library }) {
   const [food, setFood] = useState<Food | 'new' | null>(null)
   const [meal, setMeal] = useState<Meal | 'new' | null>(null)
   const [dirty, setDirty] = useState(false)
+  /** Auf schmalen Bildschirmen ist nur eine der beiden Listen zu sehen. */
+  const [list, setList] = useState<'meals' | 'foods'>('meals')
   const [deleting, setDeleting] = useState<{ name: string; text: string; run: () => void } | null>(null)
   const toast = useToast()
   const matches = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase())
@@ -143,26 +141,36 @@ export function LibraryView({ library }: { library: Library }) {
 
   return (
     <>
-      <h1>Foods and meals</h1>
-      <label className="field library-search">Search<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-      <div className="library">
-        <section aria-label="My Meals">
+      <div className="row library-head">
+        <h1 className="grow">Foods and meals</h1>
+        <input type="search" aria-label="Search foods and meals" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      <div className="tabs library-tabs">
+        <button type="button" aria-pressed={list === 'meals'} onClick={() => setList('meals')}>My Meals ({meals.length})</button>
+        <button type="button" aria-pressed={list === 'foods'} onClick={() => setList('foods')}>Foods ({foods.length})</button>
+      </div>
+      <div className={`library show-${list}`}>
+        <section className="box meals" aria-label="My Meals">
           <div className="row"><h2 className="grow">My Meals</h2><button type="button" className="outline" onClick={() => setMeal('new')}>New meal</button></div>
-          {meals.map((m) => (
-            <button type="button" className="log" key={m.id} onClick={() => setMeal(m)}>
-              <span className="grow"><span className="name">{m.name}</span><MacroLine macros={itemMacros(m, library.foods)} /></span>
-            </button>
-          ))}
-          {meals.length === 0 && <p className="empty">{query ? 'No matching meals' : 'No saved meals yet'}</p>}
+          <div className="box-list">
+            {meals.map((m) => (
+              <button type="button" className="log" key={m.id} onClick={() => setMeal(m)}>
+                <span className="grow"><span className="name">{m.name}</span><MacroLine macros={itemMacros(m, library.foods)} /></span>
+              </button>
+            ))}
+            {meals.length === 0 && <p className="empty">{query ? 'No matching meals' : 'No saved meals yet'}</p>}
+          </div>
         </section>
-        <section aria-label="Foods">
+        <section className="box foods" aria-label="Foods">
           <div className="row"><h2 className="grow">Foods</h2><button type="button" className="outline" onClick={() => setFood('new')}>New food</button></div>
-          {foods.map((f) => (
-            <button type="button" className="log" key={f.id} onClick={() => setFood(f)}>
-              <span className="grow"><span className="name">{f.name}</span><MacroLine macros={f} prefix={`${f.referenceGrams} g`} /></span>
-            </button>
-          ))}
-          {foods.length === 0 && <p className="empty">No matching foods</p>}
+          <div className="box-list">
+            {foods.map((f) => (
+              <button type="button" className="log" key={f.id} onClick={() => setFood(f)}>
+                <span className="grow"><span className="name">{f.name}</span><MacroLine macros={f} prefix={`${f.referenceGrams} g`} /></span>
+              </button>
+            ))}
+            {foods.length === 0 && <p className="empty">No matching foods</p>}
+          </div>
         </section>
       </div>
       {food && (

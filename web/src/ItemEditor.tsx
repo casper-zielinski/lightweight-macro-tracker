@@ -133,7 +133,7 @@ function FoodPicker({ library, onPick, onCancel }: { library: Library; onPick: (
     <section className="picker" aria-label="Add food">
       <label className="field">
         Search foods and meals
-        <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" autoFocus data-autofocus value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <ul className="results">
         {results.map(({ key, item }) => (
