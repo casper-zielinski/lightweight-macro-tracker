@@ -3,7 +3,7 @@
 Foods und Meals schnell loggen und pro Tag kcal, Protein, Carbs und Fett sehen. Als Android-App und als Web App.
 Offline nutzbar, Account nur optional für den Sync, keine Werbung, kein Tracking.
 
-**[Web App öffnen](https://macrotracker-casper-zielinskis-projects.vercel.app)** · **[Android-App herunterladen](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk)** · **[Mock-up ansehen](https://claude.ai/artifact/JaJS9fVwqoL6Ez4PkHHAhd#page-dcb81aee8d83)**
+**[Web App öffnen](https://macrotracker-ebon.vercel.app)** · **[Android-App herunterladen](https://github.com/casper-zielinski/lightweight-macro-tracker/raw/main/macro-tracker.apk)** · **[Mock-up ansehen](https://claude.ai/artifact/JaJS9fVwqoL6Ez4PkHHAhd#page-dcb81aee8d83)**
 
 <img src="docs/screenshots/web-log.png" alt="Web App: ein Tag mit Summen, Sections und Einträgen">
 
