@@ -170,9 +170,84 @@ class SyncStoreTest {
         assertNull(logs.observeDay(today).first().entries.firstOrNull())
     }
 
+    @Test
+    fun aChangeFromAnotherDeviceReplacesTheItemInPlace() = runTest {
+        val (id, item) = uploadedOats()
+        logs.log(today, Portion(food = savedOats(), grams = 5.0))
+        val changed = item.copy(portions = item.portions.map { it.copy(grams = 90.0) })
+        assertEquals(listOf(item.id), findChanged(changed, "v2"))
+
+        val added = store.addToLog(ME, listOf(changed), mapOf(item.id to "v2"))
+
+        assertEquals(listOf(0, 1), listOf(added.logIds.size, added.replaced.size))
+        val entries = logs.observeDay(today).first().entries
+        assertEquals(listOf(90.0, 5.0), entries.map { it.item.portions.single().grams })
+        assertEquals(listOf(id, LogSource.PHONE), entries.first().run { listOf(this.id, source) })
+        assertTrue(findChanged(changed, "v2").isEmpty())
+        // Es bleibt das eigene Item: Löschen geht weiter auch online.
+        logs.deleteLog(id)
+        assertEquals(setOf(Kind.New, Kind.Deleted), pending().map { it.kind }.toSet())
+
+        assertTrue("deleted here stays deleted", findChanged(changed.copy(name = "x"), "v3").isEmpty())
+    }
+
+    @Test
+    fun gettingAChangeCanBeUndone() = runTest {
+        val (id, item) = uploadedOats(name = "Bowl", section = "Lunch")
+        val changed = item.copy(name = "Web bowl", section = "Dinner")
+        val before = logs.observeDay(today).first()
+
+        val added = store.addToLog(ME, listOf(changed), mapOf(item.id to "v2"))
+        assertEquals("Web bowl", logs.getLog(id)?.item?.name)
+        store.undo(ME, added)
+
+        assertEquals(before, logs.observeDay(today).first())
+        assertEquals(listOf(item.id), findChanged(changed, "v2"))
+        assertTrue(pending().isEmpty())
+    }
+
+    @Test
+    fun theSameContentIsNoChangeAndADismissedOneComesBackOnlyAfterTheNext() = runTest {
+        val (id, item) = uploadedOats()
+        assertTrue(findChanged(item, "v1").isEmpty())
+        assertTrue("known now", store.findStale(ME, listOf(OnlineItem(item.id, item.date, "v1"))).isEmpty())
+
+        val changed = item.copy(name = "Web")
+        store.hide(ME, listOf(item.id), mapOf(item.id to "v2"))
+        assertTrue(findChanged(changed, "v2").isEmpty())
+        assertEquals("Oats", logs.getLog(id)?.item?.name)
+        assertTrue(pending().isEmpty())
+        assertEquals(listOf(item.id), findChanged(changed, "v3"))
+    }
+
+    @Test
+    fun aChangeWithOtherFoodValuesLeavesTheFoodHereAlone() = runTest {
+        val (id, item) = uploadedOats()
+        val changed = item.copy(portions = item.portions.map { it.copy(food = it.food.copy(kcal = 999.0)) })
+        store.addToLog(ME, listOf(changed), mapOf(item.id to "v2"))
+        assertEquals(999.0, logs.getLog(id)!!.item.portions.single().food.macrosPerReference.kcal, 0.0)
+        assertEquals(listOf(372.0), foods.observeFoods().first().map { it.macrosPerReference.kcal })
+        assertTrue(pending().isEmpty())
+    }
+
+    /** Hier geloggt und hochgeladen. */
+    private suspend fun uploadedOats(name: String? = null, section: String? = null): Pair<Long, SharedLog> {
+        val portion = Portion(food = savedOats(), grams = 50.0)
+        val item = if (name == null) portion else Meal(name = name, portions = listOf(portion), isTemplate = false)
+        val id = logs.log(today, item, section?.let { logs.addSection(today, it) })
+        val shared = pending().single().item
+        store.markUploaded(ME, listOf(shared))
+        return id to shared
+    }
+
+    private suspend fun findChanged(online: SharedLog, version: String): List<String> {
+        val stale = store.findStale(ME, listOf(OnlineItem(online.id, online.date, version)))
+        return store.findChanged(ME, stale, listOf(online)).map { it.id }
+    }
+
     private suspend fun savedOats() = oats.copy(id = foods.saveFood(oats))
     private suspend fun pending() = store.observePending(ME, today).first()
-    private suspend fun findNew(item: SharedLog) = store.findNew(ME, listOf(OnlineItem(item.id, item.date)))
+    private suspend fun findNew(item: SharedLog) = store.findNew(ME, listOf(OnlineItem(item.id, item.date, "v1")))
 
     private fun webItem(name: String? = null, section: String? = null, grams: List<Double> = listOf(60.0), kcal: Double = 372.0) =
         SharedLog(

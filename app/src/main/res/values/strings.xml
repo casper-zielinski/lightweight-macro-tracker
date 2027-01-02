@@ -178,26 +178,44 @@
         <item quantity="one">%1$d new item online</item>
         <item quantity="other">%1$d new items online</item>
     </plurals>
+    <plurals name="sync_banner_changed">
+        <item quantity="one">%1$d changed item online</item>
+        <item quantity="other">%1$d changed items online</item>
+    </plurals>
+    <plurals name="sync_banner_both">
+        <item quantity="one">%2$d new and %1$d changed item online</item>
+        <item quantity="other">%2$d new and %1$d changed items online</item>
+    </plurals>
     <string name="sync_review">Review</string>
     <string name="sync_title_day">Sync %1$s</string>
-    <string name="sync_new_title">New online</string>
+    <string name="sync_new_title">New and changed online</string>
     <string name="sync_new_text">Selected items are added below what you already logged. Nothing gets replaced.</string>
+    <string name="sync_changed_text">Selected new items are added to your log. Selected changed items replace the version you have here.</string>
     <string name="sync_new_none">Nothing new for this day.</string>
     <string name="sync_loading">Checking…</string>
     <string name="sync_not_checked">Not checked yet.</string>
     <string name="sync_check">Check again</string>
     <string name="sync_add">Add to my log</string>
+    <string name="sync_update">Update my log</string>
     <string name="sync_hide">Hide unselected</string>
-    <string name="sync_other_days">New on other days</string>
+    <string name="sync_dismiss">Dismiss unselected</string>
+    <string name="sync_other_days">New or changed on other days</string>
     <string name="sync_day_count">%1$s (%2$d)</string>
     <plurals name="sync_added">
         <item quantity="one">%1$d item added</item>
         <item quantity="other">%1$d items added</item>
     </plurals>
+    <plurals name="sync_updated">
+        <item quantity="one">%1$d item updated</item>
+        <item quantity="other">%1$d items updated</item>
+    </plurals>
     <string name="sync_pending_title">Only on this phone</string>
     <string name="sync_pending_text">Upload new and changed items to get them in the web app.</string>
     <string name="sync_pending_none">Everything from this day is uploaded.</string>
+    <string name="sync_pending_conflict">Items changed in both places are listed above. Choose there which version to keep.</string>
     <string name="sync_upload">Upload</string>
+    <string name="sync_online_changed">Changed online</string>
+    <string name="sync_online_conflict">Changed online and here</string>
     <string name="sync_kind_changed">Changed</string>
     <string name="sync_kind_deleted">Deleted here, will be deleted online</string>
     <string name="sync_item_macros">%1$d cal · P %2$d · C %3$d · F %4$d</string>

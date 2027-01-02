@@ -189,10 +189,10 @@ Sync zwischen Handy und Web über Supabase. Die App bleibt ohne Account und ohne
 **Entschieden:**
 - **Login:** optional, per E-Mail, ohne Passwort. Die Web App nimmt den Link aus der E-Mail und den Code. Siehe "E-Mail-Versand" unten.
 - **Ohne Account:** Alles bleibt lokal, am Handy in Room, im Browser in IndexedDB.
-- **Nur anhängen:** Jedes Item bekommt eine eindeutige ID (UUID) und eine Herkunft (`PHONE` oder `WEB`).
+- **Neue Items anhängen:** Jedes Item bekommt eine eindeutige ID (UUID) und eine Herkunft (`PHONE` oder `WEB`).
 - **Keine Duplikate:** Die App merkt sich schon geholte IDs, auch wenn das Item danach gelöscht wird.
 - **Kein Auto-Fetch:** Beim Öffnen fragt die App nur im Hintergrund, ob es Neues gibt, und nur wenn man eingeloggt ist. Das darf den Start nicht bremsen.
-- **Kopien:** Wird ein Item später im Web geändert, bleibt die geholte Version am Handy, wie sie ist.
+- **Änderungen holen (Casper, 02.01.2027):** Wird ein Item auf einem anderen Gerät geändert und hochgeladen, erscheint es an der Wolke als "Changed online". Die Version hier bleibt, bis man die Änderung holt.
 - **Änderungen bleiben lokal:** Ändert man ein geholtes Item, gilt das nur auf diesem Gerät, bis man es hochlädt. Erst der Upload ändert die Online-Version dieses Items.
 - **Hochladen per Button:** Hinter dem Wolken-Icon stehen lokal geloggte und lokal geänderte Items zum Hochladen. Kein Item geht automatisch hoch. Danach kann man sie in der Web App holen.
 - **Neues anzeigen:** Hinweis mit Anzahl auf Home und am Wolken-Icon. Man wählt aus, welche Items man holt, voreingestellt sind alle.
@@ -222,10 +222,13 @@ Jede Zeile ist eine vollständige Kopie: Tag, Uhrzeit, `source` (`PHONE` oder `W
 Regeln für jeden Client (`web/src/sync.ts` und `sync/SyncStore.kt`, beide mit denselben Tests):
 - Das Log-Item hat lokal und online dieselbe UUID. `source` ändert sich nie.
 - **Neu** ist, was online liegt und hier unbekannt ist. Dafür werden nur die Ids geladen, die Inhalte erst beim Öffnen der Liste.
-- **Holen** hängt an den Tag an. Eine Section mit gleichem Namen wird weiterverwendet, sonst angelegt. Ein Food mit gleicher Id oder mit gleichem Namen und gleichen Werten wird weiterverwendet, sonst als neues angelegt. Vorhandene Foods ändern sich nie.
+- **Geändert** ist, was hier bekannt ist und online einen anderen Inhalt hat als beim letzten Holen oder Hochladen. Ob sich das Nachsehen lohnt, zeigt `updated_at`, das die Datenbank bei jedem Hochladen setzt. Das gilt in beide Richtungen.
+- **Eine Änderung holen** ersetzt den Eintrag an seinem Platz, Undo stellt ihn wieder her. Hat das Food hier andere Werte, bekommt der Eintrag eine unsichtbare Kopie des Foods, My Foods bleibt gleich.
+- **Auch hier geändert:** Das Item steht dann nur unter "New and changed online" und lässt sich erst hochladen, wenn man die Online-Version verworfen hat. Verworfene Änderungen kommen erst wieder, wenn sich das Item online noch einmal ändert.
+- **Hier gelöschte** Items kommen auch bei einer Änderung nicht zurück.
+- **Neues holen** hängt an den Tag an. Eine Section mit gleichem Namen wird weiterverwendet, sonst angelegt. Ein Food mit gleicher Id oder mit gleichem Namen und gleichen Werten wird weiterverwendet, sonst als neues angelegt. Vorhandene Foods ändern sich nie.
 - Das Gerät merkt sich je Account und Item den Stand beim letzten Holen oder Hochladen. Weicht der lokale Stand davon ab, steht das Item als geändert in der Upload-Liste.
 - **Löschen** wirkt nur lokal. Online löschen kann nur das Gerät, das das Item hochgeladen hat, ebenfalls per Upload.
-- Ändern zwei Geräte dasselbe Item, gilt online der letzte Upload.
 - Nicht gewünschte Items lassen sich ausblenden, online bleiben sie.
 - Zum Hochladen angeboten werden eigene Einträge und geänderte geholte. Einträge des anderen Geräts aus einem importierten Backup nicht, das andere Gerät hat sie schon.
 
@@ -246,7 +249,7 @@ Das Handy braucht den Code, deshalb der eigene Versand über Gmail:
 ### Am Handy (Stufe 3)
 
 - `sync/Supabase.kt` spricht direkt mit den HTTP-Schnittstellen von Supabase, ohne neue Dependency. Die Sitzung liegt in SharedPreferences. Ohne Account gibt es keine Anfrage.
-- Datenbank Version 3: `uuid` für Foods und Logs, `source` für Logs, Tabelle `sync_items` (Stand je Account und Item).
+- Datenbank Version 3: `uuid` für Foods und Logs, `source` für Logs, Tabelle `sync_items` (Stand je Account und Item). Version 4: `sync_items.version`, der bekannte Online-Stand.
 - Home: Wolke in der TopBar mit der Zahl neuer Items, Hinweis über der Liste, Symbol auf jeder Karte.
 
 ### Web App (Stufe 1)

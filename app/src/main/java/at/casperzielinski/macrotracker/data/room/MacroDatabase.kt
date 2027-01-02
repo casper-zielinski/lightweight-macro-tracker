@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FoodEntity::class, SectionEntity::class, LogEntity::class, MealEntity::class, PortionEntity::class,
         SyncItemEntity::class,
     ],
-    version = 3,
+    version = 4,
 )
 abstract class MacroDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
@@ -25,7 +25,7 @@ abstract class MacroDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): MacroDatabase =
             Room.databaseBuilder(context, MacroDatabase::class.java, "macrotracker.db")
-                .addMigrations(SectionsMigration, SyncMigration)
+                .addMigrations(SectionsMigration, SyncMigration, VersionMigration)
                 .build()
     }
 }
@@ -66,4 +66,9 @@ private object SyncMigration : Migration(2, 3) {
     private const val RANDOM_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || " +
             "substr('89AB', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))"
+}
+
+/** Version 4: Welchen Online-Stand eines Items dieses Gerät schon kennt. */
+private object VersionMigration : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE `sync_items` ADD COLUMN `version` TEXT")
 }

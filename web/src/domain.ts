@@ -100,6 +100,10 @@ export const foodNames = (item: Item, foods: Foods) =>
 
 export const itemTitle = (item: Item, foods: Foods) => item.name ?? foodNames(item, foods)
 
+/** Gramm bei einem einzelnen Food, sonst wie viele es sind. */
+export const amount = ({ portions }: Pick<Item, 'portions'>) =>
+  portions.length === 1 ? `${Math.round(portions[0]!.grams * 100) / 100} g` : `${portions.length} foods`
+
 /** Gleiche Foods und gleicher Name gelten als dasselbe Item, auch bei anderen Mengen. */
 export const contentKey = (item: Item) => `${item.name ?? ''}:${item.portions.map((p) => p.foodId).sort().join()}`
 

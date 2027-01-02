@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { SharedLog } from './domain'
 import type { RemoteStreaks } from './streak/sync'
-import type { Remote } from './sync'
+import type { OnlineItem, Remote } from './sync'
 
 // Beides ist öffentlich. Was ein Nutzer sehen und ändern darf, regelt die Datenbank (supabase/migrations).
 const URL = 'https://lvkpnncqoeliwwrdvcsg.supabase.co'
@@ -28,15 +28,15 @@ interface Row { id: string; date: string; logged_at: string; source: SharedLog['
 
 export function supabaseRemote(client: SupabaseClient, userId: string): Remote {
   return {
-    async ids() {
-      const ids: string[] = []
+    async list() {
+      const items: OnlineItem[] = []
       for (;;) {
-        let query = client.from(TABLE).select('id').order('id').limit(PAGE)
-        const last = ids.at(-1)
-        if (last) query = query.gt('id', last)
+        let query = client.from(TABLE).select('id, updated_at').order('id').limit(PAGE)
+        const last = items.at(-1)
+        if (last) query = query.gt('id', last.id)
         const { data } = await query.throwOnError()
-        ids.push(...data.map((r) => r.id as string))
-        if (data.length < PAGE) return ids
+        items.push(...data.map((r) => ({ id: r.id as string, version: r.updated_at as string })))
+        if (data.length < PAGE) return items
       }
     },
     async get(ids) {

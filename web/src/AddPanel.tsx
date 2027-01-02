@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Dialog, MacroLine } from './components'
 import { mealEntries, search, useRecents, withMeals, type Library } from './data'
 import { db } from './db'
-import { formatDate, itemMacros, itemTitle, type Food, type Item, type Section } from './domain'
+import { amount, formatDate, itemMacros, itemTitle, type Food, type Item, type Section } from './domain'
 import { FoodForm } from './FoodForm'
 import { PlusIcon } from './icons'
 import { ItemEditor } from './ItemEditor'
@@ -109,4 +109,3 @@ export function AddDialog({ date, sections, library, initialSection = null, onCl
 
 export const saveTemplate = (item: Item, id: string = crypto.randomUUID()) => db.meals.put({ id, name: item.name!, portions: item.portions })
 
-const amount = ({ portions }: Item) => (portions.length === 1 ? `${Math.round(portions[0]!.grams * 100) / 100} g` : `${portions.length} foods`)

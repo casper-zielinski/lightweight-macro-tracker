@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAccount, useStartAccount } from './account'
 import { Dialog, MacroLine } from './components'
 import { db } from './db'
-import { formatDate, portionMacros, sum, type SharedLog } from './domain'
+import { amount, formatDate, portionMacros, sum, type SharedLog } from './domain'
 import { SourceIcon } from './icons'
 import { supabase } from './supabase'
 import { addToLog, hide, undoAdd, upload, type Pending } from './sync'
@@ -75,7 +75,7 @@ function SignIn() {
 
 /** Zeigt den gewählten Tag, auf Wunsch alle Tage. */
 function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
-  const { user, newIds, pending: allPending, check, remote } = useAccount()
+  const { user, news, pending: allPending, conflicts, check, remote } = useAccount()
   const [allDays, setAllDays] = useState(false)
   const [allItems, setItems] = useState<SharedLog[] | null>(null)
   const [error, setError] = useState('')
@@ -102,14 +102,15 @@ function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
 
   // Die Inhalte kommen erst hier, zum Aussuchen. Ins Log kommt nur, was man bestätigt.
   useEffect(() => {
-    if (!newIds) return
+    if (!news) return
     let cancelled = false
     void run(async () => {
-      const loaded = newIds.length ? await (await remote()).get(newIds) : []
-      if (!cancelled) setItems(loaded)
+      const loaded = news.newIds.length ? await (await remote()).get(news.newIds) : []
+      if (!cancelled) setItems([...news.changed, ...loaded])
     })
     return () => { cancelled = true }
-  }, [newIds, remote])
+  }, [news, remote])
+  const changedIds = new Set(news?.changed.map((c) => c.id))
 
   const inScope = (day: string) => allDays || day === date
   const items = allItems?.filter((i) => inScope(i.date)) ?? null
@@ -121,13 +122,14 @@ function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
   const count = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
 
   const add = () => run(async () => {
-    const added = await addToLog(db, userId, chosen)
+    const added = await addToLog(db, userId, chosen, news!.versions)
     await check().catch(() => {})
     onClose()
-    toast(`${count(added.logIds.length)} added`, () => void undoAdd(db, userId, added).then(check).catch(() => {}))
+    const { logIds, replaced } = added
+    toast([logIds.length && `${count(logIds.length)} added`, replaced.length && `${count(replaced.length)} updated`].filter(Boolean).join(', '), () => void undoAdd(db, userId, added).then(check).catch(() => {}))
   })
   const hideRest = () => run(async () => {
-    await hide(db, userId, [...skipNew].filter((id) => items?.some((i) => i.id === id)))
+    await hide(db, userId, [...skipNew].filter((id) => items?.some((i) => i.id === id)), news!.versions)
     setSkipNew(new Set())
     await check()
   })
@@ -142,19 +144,29 @@ function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
         <button type="button" aria-pressed={!allDays} onClick={() => setAllDays(false)}>{day}</button>
         <button type="button" aria-pressed={allDays} onClick={() => setAllDays(true)}>All days{!allDays && elsewhere > 0 && ` (${elsewhere} more)`}</button>
       </div>
-      <section className="sync" aria-label="New online">
-        <div className="row"><h3 className="grow">New online</h3><button type="button" className="text" disabled={busy} onClick={refresh}>Check again</button></div>
+      <section className="sync" aria-label="New and changed online">
+        <div className="row"><h3 className="grow">New and changed online</h3><button type="button" className="text" disabled={busy} onClick={refresh}>Check again</button></div>
         {items === null ? (
           <p className="muted">{error ? 'Not checked yet.' : 'Checking…'}</p>
         ) : items.length === 0 ? (
           <p className="muted">{allDays ? 'Nothing new.' : 'Nothing new for this day.'}</p>
         ) : (
           <>
-            <p className="muted">Selected items are added below what you already logged. Nothing gets replaced.</p>
-            <CheckList rows={items.map((content) => ({ content }))} skipped={skipNew} onSkip={setSkipNew} />
+            <p className="muted">
+              {items.some((i) => changedIds.has(i.id))
+                ? 'Selected new items are added to your log. Selected changed items replace the version you have here.'
+                : 'Selected items are added below what you already logged. Nothing gets replaced.'}
+            </p>
+            <CheckList
+              rows={items.map((content) => ({
+                content,
+                note: conflicts.has(content.id) ? 'Changed online and here' : changedIds.has(content.id) ? 'Changed online' : undefined,
+              }))} skipped={skipNew}
+              onSkip={setSkipNew}
+            />
             <footer>
-              {items.length > chosen.length && <button type="button" className="outline" disabled={busy} onClick={hideRest}>Hide unselected</button>}
-              <button type="button" className="primary" disabled={busy || chosen.length === 0} onClick={add}>Add to my log</button>
+              {items.length > chosen.length && <button type="button" className="outline" disabled={busy} onClick={hideRest}>{items.some((i) => skipNew.has(i.id) && changedIds.has(i.id)) ? 'Dismiss unselected' : 'Hide unselected'}</button>}
+              <button type="button" className="primary" disabled={busy || chosen.length === 0} onClick={add}>{chosen.some((i) => changedIds.has(i.id)) ? 'Update my log' : 'Add to my log'}</button>
             </footer>
           </>
         )}
@@ -162,11 +174,13 @@ function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
       <section className="sync" aria-label="Only in this browser">
         <h3>Only in this browser</h3>
         {pending.length === 0 ? (
-          <p className="muted">{allDays ? 'Everything is uploaded.' : 'Everything from this day is uploaded.'}</p>
+          <p className="muted">{items?.some((i) => conflicts.has(i.id))
+            ? 'Items changed in both places are listed above. Choose there which version to keep.'
+            : allDays ? 'Everything is uploaded.' : 'Everything from this day is uploaded.'}</p>
         ) : (
           <>
             <p className="muted">Upload new and changed items to get them on your phone.</p>
-            <CheckList rows={pending} skipped={skipUpload} onSkip={setSkipUpload} />
+            <CheckList rows={pending.map(({ content, kind }) => ({ content, note: KIND[kind] }))} skipped={skipUpload} onSkip={setSkipUpload} />
             <footer><button type="button" className="primary" disabled={busy || changes.length === 0} onClick={send}>Upload</button></footer>
           </>
         )}
@@ -184,7 +198,7 @@ const KIND: Record<Pending['kind'], string> = { new: '', changed: 'Changed', del
 
 /** Alles ist vorausgewählt. Gemerkt wird, was abgewählt ist. */
 function CheckList({ rows, skipped, onSkip }: {
-  rows: { content: SharedLog; kind?: Pending['kind'] }[]; skipped: ReadonlySet<string>; onSkip: (ids: ReadonlySet<string>) => void
+  rows: { content: SharedLog; note?: string }[]; skipped: ReadonlySet<string>; onSkip: (ids: ReadonlySet<string>) => void
 }) {
   const days = [...Map.groupBy(rows, (r) => r.content.date)].sort(([a], [b]) => (a < b ? -1 : 1))
   const toggle = (ids: string[], on: boolean) => {
@@ -208,12 +222,12 @@ function CheckList({ rows, skipped, onSkip }: {
               />
               <span className="grow">{formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
             </label>
-            {group.map(({ content, kind }) => (
+            {group.map(({ content, note }) => (
               <label className="check" key={content.id}>
                 <input type="checkbox" checked={!skipped.has(content.id)} onChange={(e) => toggle([content.id], e.target.checked)} />
                 <span className="grow">
                   <span className="name">{content.name ?? content.portions.map((p) => p.food.name).join(', ')}</span>
-                  <MacroLine macros={sharedMacros(content)} prefix={[kind && KIND[kind], content.section].filter(Boolean).join(' · ') || undefined} />
+                  <MacroLine macros={sharedMacros(content)} prefix={[note, content.section, sharedAmount(content)].filter(Boolean).join(' · ')} />
                 </span>
                 <SourceIcon source={content.source} size={18} />
               </label>
@@ -224,6 +238,8 @@ function CheckList({ rows, skipped, onSkip }: {
     </div>
   )
 }
+
+const sharedAmount = ({ portions }: SharedLog) => amount({ portions: portions.map(({ food, grams }) => ({ foodId: food.id, grams })) })
 
 const sharedMacros = ({ portions }: SharedLog) =>
   sum(portions.map(({ food, grams }) => portionMacros({ foodId: food.id, grams }, new Map([[food.id, { ...food, isHidden: false }]]))))

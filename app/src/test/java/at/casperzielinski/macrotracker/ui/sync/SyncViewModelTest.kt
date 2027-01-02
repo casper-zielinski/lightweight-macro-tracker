@@ -12,6 +12,7 @@ import at.casperzielinski.macrotracker.domain.Food
 import at.casperzielinski.macrotracker.domain.LogSource
 import at.casperzielinski.macrotracker.domain.Macros
 import at.casperzielinski.macrotracker.domain.Portion
+import at.casperzielinski.macrotracker.domain.portions
 import at.casperzielinski.macrotracker.sync.FakeSupabaseServer
 import at.casperzielinski.macrotracker.sync.SharedFood
 import at.casperzielinski.macrotracker.sync.SharedLog
@@ -87,6 +88,7 @@ class SyncViewModelTest {
 
         val salad = ready.incoming!!.single { it.name == "Salad" }
         viewModel.toggle(salad.id)
+        await { salad.id in skipped }
         viewModel.addSelected()
         await { addedCount == 1 && incoming?.size == 1 && !isBusy }
         assertEquals(2, logs.observeDay(today).first().entries.size)
@@ -114,6 +116,41 @@ class SyncViewModelTest {
         val signedOut = await { user == null }
         assertEquals(0, signedOut.newCount)
         assertEquals(1, logs.observeDay(today).first().entries.size)
+    }
+
+    @Test
+    fun getsAChangeMadeInTheWebApp() = runBlocking {
+        val oats = foods.saveFood(Food(name = "Oats", referenceGrams = 100.0, macrosPerReference = Macros(372.0, 13.5, 58.7, 7.0)))
+        val id = logs.log(today, Portion(food = foods.getFood(oats)!!, grams = 50.0))
+        viewModel.open()
+        viewModel.sendCode("casper@example.com")
+        await { codeSentTo != null && !isBusy }
+        viewModel.signIn(FakeSupabaseServer.CODE)
+        await { pending.size == 1 && incoming?.isEmpty() == true && !isBusy }
+        viewModel.upload()
+        await { pending.isEmpty() && !isBusy }
+
+        val web = Supabase(context.getSharedPreferences("web", Context.MODE_PRIVATE), server)
+        web.signIn("casper@example.com", FakeSupabaseServer.CODE)
+        val item = web.get(web.list().map { it.id }).single()
+        web.put(listOf(item.copy(portions = item.portions.map { it.copy(grams = 80.0) })))
+        supabase.signIn("casper@example.com", FakeSupabaseServer.CODE)
+        viewModel.checkAgain()
+
+        val found = await { changedCount == 1 && incoming?.size == 1 && !isBusy }
+        assertEquals(setOf(item.id), found.changed)
+        assertTrue(found.conflicts.isEmpty())
+
+        // Zugleich hier geändert: Erst entscheiden, nicht versehentlich überschreiben.
+        logs.updateLog(id, Portion(food = foods.getFood(oats)!!, grams = 33.0))
+        assertTrue(await { conflicts.isNotEmpty() }.pending.isEmpty())
+
+        viewModel.addSelected()
+        await { updatedCount == 1 && newCount == 0 && pending.isEmpty() && !isBusy }
+        assertEquals(80.0, logs.getLog(id)!!.item.portions.single().grams, 0.0)
+        viewModel.undoAdd()
+        await { updatedCount == 0 && changedCount == 1 && incoming?.size == 1 && !isBusy }
+        assertEquals(33.0, logs.getLog(id)!!.item.portions.single().grams, 0.0)
     }
 
     private suspend fun await(condition: SyncUiState.() -> Boolean): SyncUiState =

@@ -5,6 +5,7 @@ import java.net.URLDecoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -17,6 +18,7 @@ class FakeSupabaseServer : Http {
     var isOffline = false
     var acceptsRefresh = true
     private var tokens = 0
+    private var uploads = 0
 
     override suspend fun send(request: HttpRequest): HttpResponse {
         if (isOffline) throw IOException("offline")
@@ -69,7 +71,8 @@ class FakeSupabaseServer : Http {
                 check(query["on_conflict"] == "user_id,id" && "merge-duplicates" in request.headers.getValue("Prefer"))
                 Json.parseToJsonElement(request.body!!).jsonArray.map { it.jsonObject }.forEach { row ->
                     check(row.getValue("user_id").jsonPrimitive.content == USER_ID)
-                    rows[row.getValue("id").jsonPrimitive.content] = row
+                    // Wie der Trigger in der Datenbank.
+                    rows[row.getValue("id").jsonPrimitive.content] = JsonObject(row + ("updated_at" to JsonPrimitive("v${++uploads}")))
                 }
                 HttpResponse(201, "")
             }

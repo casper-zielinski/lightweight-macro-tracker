@@ -2,7 +2,7 @@ import { useState, type DragEvent, type ReactNode } from 'react'
 import { ConfirmDialog, Dialog, MacroLine, Menu, round } from './components'
 import { useSections, type Library } from './data'
 import { db } from './db'
-import { addDays, formatDate, isDate, itemMacros, itemTitle, sum, type LogItem, type Section } from './domain'
+import { addDays, amount, formatDate, isDate, itemMacros, itemTitle, sum, type LogItem, type Section } from './domain'
 import { PlusIcon, SourceIcon } from './icons'
 import { ItemEditor } from './ItemEditor'
 import { saveTemplate } from './AddPanel'
@@ -87,7 +87,7 @@ function LogCard({ log, library, compact, onOpen }: { log: LogItem; library: Lib
       <SourceIcon source={log.source} size={compact ? 16 : 22} />
       <span className="grow">
         <span className="name">{title}</span>
-        {compact ? <span className="macro-line">{round(macros.kcal)} cal</span> : <MacroLine macros={macros} />}
+        {compact ? <span className="macro-line">{amount(log)} · {round(macros.kcal)} cal</span> : <MacroLine macros={macros} prefix={amount(log)} />}
       </span>
     </button>
   )

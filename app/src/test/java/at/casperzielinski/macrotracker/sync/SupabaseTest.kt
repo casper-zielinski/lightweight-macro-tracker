@@ -48,12 +48,14 @@ class SupabaseTest {
         signIn()
         val items = List(250) { item(it) }
         supabase.put(items)
-        assertEquals(items.map { OnlineItem(it.id, it.date) }.toSet(), supabase.list().toSet())
+        val before = supabase.list()
+        assertEquals(items.map { it.id to it.date }.toSet(), before.map { it.id to it.date }.toSet())
         assertEquals(items.toSet(), supabase.get(items.map { it.id }).toSet())
 
         val changed = items[0].copy(name = "Changed", section = null)
         supabase.put(listOf(changed))
         assertEquals(listOf(changed), supabase.get(listOf(changed.id)))
+        assertEquals("only its version changes", listOf(changed.id), (supabase.list() - before.toSet()).map { it.id })
 
         supabase.delete(items.drop(1).map { it.id })
         assertEquals(listOf(changed.id), supabase.list().map { it.id })

@@ -8,6 +8,8 @@ export interface SyncRow {
   id: string
   /** Stand beim letzten Holen oder Hochladen. Null: ausgeblendet, nie geholt. */
   content: SharedLog | null
+  /** Online-Stand, mit dem [content] zuletzt verglichen wurde. Fehlt nach dem Hochladen, dann vergleicht der nächste Check. */
+  version?: string
   /** Von hier hochgeladen. Nur solche Items lassen sich von hier online löschen. */
   isOwn: boolean
 }

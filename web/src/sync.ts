@@ -1,9 +1,12 @@
 import type { MacroDb, SyncRow } from './db'
 import type { Food, LogItem, Section, SharedLog } from './domain'
 
+/** Ein Item, das online liegt, noch ohne Inhalt. [version] ändert sich mit jedem Hochladen. */
+export interface OnlineItem { id: string; version: string }
+
 /** Die Online-Seite. Im Test durch eine Liste ersetzt. */
 export interface Remote {
-  ids(): Promise<string[]>
+  list(): Promise<OnlineItem[]>
   get(ids: string[]): Promise<SharedLog[]>
   /** Legt an oder überschreibt. */
   put(logs: SharedLog[]): Promise<void>
@@ -15,32 +18,67 @@ export interface Pending {
   kind: 'new' | 'changed' | 'deleted'
 }
 
-/** Was ein Holen angelegt hat, für das Undo. */
-export interface Added { logIds: string[]; sectionIds: string[]; foodIds: string[] }
+/** Was online anders ist als hier. */
+export interface News {
+  /** Kennt dieses Gerät noch nicht. Die Inhalte kommen erst zum Aussuchen. */
+  newIds: string[]
+  /** Gibt es hier schon, wurde aber auf einem anderen Gerät geändert. */
+  changed: SharedLog[]
+  versions: ReadonlyMap<string, string>
+}
+
+/** Was ein Holen angelegt und ersetzt hat, für das Undo. */
+export interface Added { logIds: string[]; sectionIds: string[]; foodIds: string[]; replaced: { log: LogItem; row: SyncRow | undefined }[] }
+
+type SharedFood = SharedLog['portions'][number]['food']
 
 const rowsOf = (db: MacroDb, userId: string) => db.sync.where({ userId }).toArray()
 
-/** Online-Items, die dieses Gerät noch nicht kennt. */
-export async function findNew(db: MacroDb, userId: string, remote: Remote): Promise<string[]> {
-  const online = await remote.ids()
-  const known = new Set<string>((await rowsOf(db, userId)).map((r) => r.id))
-  for (const id of await db.logs.toCollection().primaryKeys()) known.add(id)
-  return online.filter((id) => !known.has(id))
+/**
+ * Fragt, was online neu ist oder sich geändert hat. Inhalte lädt das nur für Items mit einem anderen Stand als zuletzt.
+ * Hier gelöschte und ausgeblendete Items bleiben weg, auch wenn sie sich ändern.
+ */
+export async function findNews(db: MacroDb, userId: string, remote: Remote): Promise<News> {
+  const online = await remote.list()
+  const rows = new Map((await rowsOf(db, userId)).map((r) => [r.id, r]))
+  const local = new Map((await db.logs.toArray()).map((l) => [l.id, l]))
+  const versions = new Map(online.map((o) => [o.id, o.version]))
+
+  const stale = online.filter(({ id, version }) => local.has(id) && rows.get(id)?.version !== version)
+  const contents = stale.length ? await remote.get(stale.map((o) => o.id)) : []
+  const share = await sharer(db)
+  const changed: SharedLog[] = []
+  const same: SyncRow[] = []
+  for (const content of contents) {
+    const row = rows.get(content.id)
+    const known = row?.content ?? share(local.get(content.id)!)
+    if (isSame(known, content)) same.push({ userId, id: content.id, content: known, isOwn: row?.isOwn ?? content.source === 'WEB', version: versions.get(content.id)! })
+    else changed.push(content)
+  }
+  await db.sync.bulkPut(same)
+  return { newIds: online.map((o) => o.id).filter((id) => !rows.has(id) && !local.has(id)), changed, versions }
 }
 
-/** Hängt Kopien an den jeweiligen Tag an. Vorhandene Einträge und Foods bleiben, wie sie sind. */
-export function addToLog(db: MacroDb, userId: string, items: SharedLog[]): Promise<Added> {
+/** Hängt neue Items an ihren Tag an und ersetzt die, die es hier schon gibt. Alles andere bleibt, wie es ist. */
+export function addToLog(db: MacroDb, userId: string, items: SharedLog[], versions: News['versions']): Promise<Added> {
   return db.transaction('rw', db.foods, db.sections, db.logs, db.sync, async () => {
-    const added: Added = { logIds: [], sectionIds: [], foodIds: [] }
+    const added: Added = { logIds: [], sectionIds: [], foodIds: [], replaced: [] }
     const foods = await db.foods.toArray()
 
-    const localFood = async (food: SharedLog['portions'][number]['food']): Promise<string> => {
+    const create = async (food: Food) => {
+      foods.push(food)
+      added.foodIds.push(await db.foods.add(food))
+      return food.id
+    }
+    const localFood = async (food: SharedFood): Promise<string> => {
       const match = foods.find((f) => f.id === food.id) ?? foods.find((f) => !f.isHidden && sameFood(f, food))
-      if (match) return match.id
-      const created = { ...food, isHidden: false }
-      foods.push(created)
-      added.foodIds.push(await db.foods.add(created))
-      return created.id
+      return match?.id ?? create({ ...food, isHidden: false })
+    }
+    /** Eine Änderung soll hier genauso aussehen. Hat das Food hier andere Werte, bekommt der Eintrag eine eigene, unsichtbare Kopie. */
+    const exactFood = async (food: SharedFood): Promise<string> => {
+      const byId = foods.find((f) => f.id === food.id)
+      if (!byId || sameFood(byId, food)) return localFood(food)
+      return foods.find((f) => sameFood(f, food))?.id ?? create({ ...food, id: crypto.randomUUID(), isHidden: true })
     }
     const localSection = async (date: string, name: string | null) => {
       if (name === null) return null
@@ -52,26 +90,31 @@ export function addToLog(db: MacroDb, userId: string, items: SharedLog[]): Promi
     }
 
     for (const item of [...items].sort((a, b) => a.loggedAt - b.loggedAt)) {
-      if (await db.logs.get(item.id)) continue
+      const old = await db.logs.get(item.id)
       const sectionId = await localSection(item.date, item.section)
       const portions = []
-      for (const { food, grams } of item.portions) portions.push({ foodId: await localFood(food), grams })
+      for (const { food, grams } of item.portions) portions.push({ foodId: await (old ? exactFood(food) : localFood(food)), grams })
       const { id, date, loggedAt, source, name } = item
-      await db.logs.add({ id, date, loggedAt, source, name, portions, sectionId, position: await db.nextPosition(date, sectionId) })
-      added.logIds.push(id)
+      const position = old && old.date === date && old.sectionId === sectionId ? old.position : await db.nextPosition(date, sectionId)
+      await db.logs.put({ id, date, loggedAt, source, name, portions, sectionId, position })
+      if (old) added.replaced.push({ log: old, row: await db.sync.get([userId, id]) })
+      else added.logIds.push(id)
     }
     const share = await sharer(db)
-    const logs = (await db.logs.bulkGet(added.logIds)).filter((l) => l !== undefined)
-    await db.sync.bulkPut(logs.map((l) => ({ userId, id: l.id, content: share(l), isOwn: false })))
+    const isOwn = new Map(added.replaced.map(({ log, row }) => [log.id, row?.isOwn ?? log.source === 'WEB']))
+    const logs = (await db.logs.bulkGet([...added.logIds, ...isOwn.keys()])).filter((l) => l !== undefined)
+    await db.sync.bulkPut(logs.map((l) => ({ userId, id: l.id, content: share(l), isOwn: isOwn.get(l.id) ?? false, version: versions.get(l.id) })))
     return added
   })
 }
 
-/** Danach gelten die Items wieder als neu. */
-export function undoAdd(db: MacroDb, userId: string, { logIds, sectionIds, foodIds }: Added) {
+/** Danach gelten die Items wieder als neu oder geändert. */
+export function undoAdd(db: MacroDb, userId: string, { logIds, sectionIds, foodIds, replaced }: Added) {
   return db.transaction('rw', [db.foods, db.meals, db.sections, db.logs, db.sync], async () => {
     await db.logs.bulkDelete(logIds)
-    await db.sync.bulkDelete(logIds.map((id) => [userId, id]))
+    await db.sync.bulkDelete([...logIds, ...replaced.map((r) => r.log.id)].map((id) => [userId, id]))
+    await db.logs.bulkPut(replaced.map((r) => r.log))
+    await db.sync.bulkPut(replaced.flatMap((r) => r.row ?? []))
     const logs = await db.logs.toArray()
     await db.sections.bulkDelete(sectionIds.filter((id) => !logs.some((l) => l.sectionId === id)))
     const used = new Set([...logs, ...(await db.meals.toArray())].flatMap((i) => i.portions.map((p) => p.foodId)))
@@ -79,9 +122,19 @@ export function undoAdd(db: MacroDb, userId: string, { logIds, sectionIds, foodI
   })
 }
 
-/** Diese Items werden hier nicht mehr angeboten. Online bleiben sie. */
-export async function hide(db: MacroDb, userId: string, ids: string[]) {
-  await db.sync.bulkPut(ids.map((id) => ({ userId, id, content: null, isOwn: false })))
+/** Neue Items werden hier nicht mehr angeboten. Bei geänderten bleibt die eigene Version, bis sie sich online wieder ändern. */
+export function hide(db: MacroDb, userId: string, ids: string[], versions: News['versions']) {
+  return db.transaction('rw', db.foods, db.sections, db.logs, db.sync, async () => {
+    const share = await sharer(db)
+    for (const id of ids) {
+      const log = await db.logs.get(id)
+      const row = await db.sync.get([userId, id])
+      await db.sync.put({
+        ...(row ?? { userId, id, content: log ? share(log) : null, isOwn: log?.source === 'WEB' }),
+        version: versions.get(id),
+      })
+    }
+  })
 }
 
 /**
@@ -124,6 +177,11 @@ export async function upload(db: MacroDb, userId: string, remote: Remote, change
     await db.sync.bulkDelete(deleted.map((id) => [userId, id]))
   }
 }
+
+/** Online kommen Felder in anderer Reihenfolge zurück, deshalb kein direkter Vergleich als Text. */
+const isSame = (a: SharedLog, b: SharedLog) => key(a) === key(b)
+const key = ({ id, date, loggedAt, source, section, name, portions }: SharedLog) =>
+  JSON.stringify([id, date, loggedAt, source, section, name, portions.map(({ grams, food }) => [grams, food.id, food.name, ...VALUES.map((v) => food[v])])])
 
 const VALUES = ['referenceGrams', 'kcal', 'proteinG', 'carbsG', 'fatG'] as const
 

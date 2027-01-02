@@ -37,7 +37,7 @@ Bewusst nicht dabei: Tagesziele, Statistiken, Gewicht, Wasser, Social.
 
 Ohne Account bleibt alles auf dem Gerät. Mit Account (Login per E-Mail, ohne Passwort):
 
-- **Log-Items** gehen nur von Hand hoch und runter, über die Wolke oben rechts. Geholte Items werden angehängt, nichts wird ersetzt.
+- **Log-Items** gehen nur von Hand hoch und runter, über die Wolke oben rechts. Neue Items werden angehängt. Hast du ein Item auf einem anderen Gerät geändert, kannst du die neue Version übernehmen oder deine behalten.
 - **Die Streak** gleicht sich von selbst ab. Online liegen dafür nur die geloggten Tage und der Zeitpunkt des letzten Resets.
 
 Details in [docs/PLAN.md, Abschnitt 10](docs/PLAN.md#10-supabase-sync-v2).
