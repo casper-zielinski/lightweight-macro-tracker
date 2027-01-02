@@ -9,6 +9,7 @@ import at.casperzielinski.macrotracker.data.room.MealEntity
 import at.casperzielinski.macrotracker.data.room.PortionEntity
 import at.casperzielinski.macrotracker.data.room.SectionEntity
 import at.casperzielinski.macrotracker.data.room.SyncItemEntity
+import at.casperzielinski.macrotracker.data.room.newUuid
 import at.casperzielinski.macrotracker.domain.LogSource
 import at.casperzielinski.macrotracker.domain.NEW_ID
 import java.time.LocalDate
