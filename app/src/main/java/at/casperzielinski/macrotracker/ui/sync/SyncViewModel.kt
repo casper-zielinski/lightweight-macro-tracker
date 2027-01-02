@@ -34,17 +34,24 @@ data class SyncUiState(
     val isOpen: Boolean = false,
     /** Gesetzt, sobald ein Code unterwegs ist. */
     val codeSentTo: String? = null,
-    /** Neue Online-Items aller Tage. */
+    /** Neue und geänderte Online-Items aller Tage. */
     val newCount: Int = 0,
-    /** Neue Online-Items von [day]. Null: noch nicht geladen. */
+    /** Wie viele davon es hier schon gibt. */
+    val changedCount: Int = 0,
+    /** Neue und geänderte Online-Items von [day]. Null: noch nicht geladen. */
     val incoming: List<SharedLog>? = null,
+    /** Gibt es hier schon, wurde aber auf einem anderen Gerät geändert. */
+    val changed: Set<String> = emptySet(),
+    /** Auch hier geändert: Die Online-Änderung würde das überschreiben. */
+    val conflicts: Set<String> = emptySet(),
     val otherDays: Map<LocalDate, Int> = emptyMap(),
-    /** Was an [day] noch nicht online ist. */
+    /** Was an [day] noch nicht online ist. Ohne Items, bei denen erst eine Online-Änderung zu prüfen ist. */
     val pending: List<PendingChange> = emptyList(),
     /** Abgewählt. Alles andere ist ausgewählt. */
     val skipped: Set<String> = emptySet(),
     /** Gerade geholt, lässt sich noch rückgängig machen. */
     val addedCount: Int = 0,
+    val updatedCount: Int = 0,
     val isBusy: Boolean = false,
     val error: SyncError? = null,
 )
@@ -62,14 +69,20 @@ class SyncViewModel(
     private data class Local(
         val isOpen: Boolean = false,
         val codeSentTo: String? = null,
+        /** Neu oder geändert. */
         val newItems: List<OnlineItem>? = null,
+        val changed: Set<String> = emptySet(),
         val contents: Map<String, SharedLog> = emptyMap(),
         val skipped: Set<String> = emptySet(),
         val added: AddedItems? = null,
+        /** Die Online-Items zu [added]. */
+        val taken: List<OnlineItem> = emptyList(),
         /** So viele Vorgänge laufen gerade. */
         val running: Int = 0,
         val error: SyncError? = null,
-    )
+    ) {
+        val versions: Map<String, String> get() = newItems.orEmpty().associate { it.id to it.version }
+    }
 
     private val day = MutableStateFlow(LocalDate.now())
     private val local = MutableStateFlow(Local())
@@ -141,14 +154,17 @@ class SyncViewModel(
         viewModelScope.launch { account.signOut() }
     }
 
-    /** Hängt die ausgewählten Items an den Tag an. */
+    /** Hängt die ausgewählten neuen Items an den Tag an und ersetzt die geänderten. */
     fun addSelected() {
         val user = account.user.value ?: return
         val items = state.value.run { incoming.orEmpty().filter { it.id !in skipped } }
         if (items.isEmpty()) return
         runBusy {
-            val added = store.addToLog(user.id, items)
-            local.update { it.copy(added = added, newItems = it.newItems?.filterNot { item -> item.id in added.uuids }) }
+            val added = store.addToLog(user.id, items, local.value.versions)
+            local.update { old ->
+                val (taken, left) = old.newItems.orEmpty().partition { it.id in added.allUuids }
+                old.copy(added = added, taken = taken, newItems = left)
+            }
         }
     }
 
@@ -157,10 +173,7 @@ class SyncViewModel(
         val added = local.value.added ?: return
         runBusy {
             store.undo(user.id, added)
-            local.update { old ->
-                val back = added.uuids.mapNotNull { old.contents[it] }.map { OnlineItem(it.id, it.date) }
-                old.copy(added = null, newItems = old.newItems.orEmpty() + back)
-            }
+            local.update { it.copy(added = null, taken = emptyList(), newItems = it.newItems.orEmpty() + it.taken) }
         }
     }
 
@@ -168,7 +181,7 @@ class SyncViewModel(
         val user = account.user.value ?: return
         val ids = state.value.run { incoming.orEmpty().map { it.id }.filter { it in skipped } }
         runBusy {
-            store.hide(user.id, ids)
+            store.hide(user.id, ids, local.value.versions)
             local.update { it.copy(newItems = it.newItems?.filterNot { item -> item.id in ids }, skipped = it.skipped - ids.toSet()) }
         }
     }
@@ -194,8 +207,22 @@ class SyncViewModel(
 
     private suspend fun refresh(user: User, quiet: Boolean) {
         val load = suspend {
-            val new = store.findNew(user.id, remote.list())
-            if (account.user.value == user) local.update { it.copy(newItems = new) }
+            val online = remote.list()
+            val stale = store.findStale(user.id, online)
+            val loaded = if (stale.isEmpty()) emptyList() else remote.get(stale.map { it.id })
+            val changed = store.findChanged(user.id, stale, loaded)
+            val new = store.findNew(user.id, online) + changed
+            if (account.user.value == user) {
+                local.update { old ->
+                    // Inhalte bleiben nur, solange online noch derselbe Stand liegt.
+                    val current = (old.newItems.orEmpty() + old.taken).filter { it in online }.map { it.id }.toSet()
+                    old.copy(
+                        newItems = new,
+                        changed = changed.map { it.id }.toSet(),
+                        contents = old.contents.filterKeys { it in current } + loaded.associateBy { it.id },
+                    )
+                }
+            }
             if (local.value.isOpen) loadContents()
         }
         if (quiet) {
@@ -239,21 +266,27 @@ class SyncViewModel(
     private fun toUiState(user: User?, day: LocalDate, local: Local, pending: List<PendingChange>): SyncUiState {
         val byDay = local.newItems.orEmpty().groupBy { it.date }
         val today = byDay[day.toString()].orEmpty()
+        val changed = local.newItems.orEmpty().map { it.id }.filter { it in local.changed }.toSet()
+        val (conflicts, uploadable) = pending.partition { it.item.id in changed }
         return SyncUiState(
             day = day,
             user = user,
             isOpen = local.isOpen,
             codeSentTo = local.codeSentTo,
             newCount = local.newItems.orEmpty().size,
+            changedCount = changed.size,
+            changed = changed,
+            conflicts = conflicts.map { it.item.id }.toSet(),
             incoming = if (local.newItems == null || today.any { it.id !in local.contents }) {
                 null
             } else {
                 today.mapNotNull { local.contents[it.id] }.filter { it.isUsable }.sortedBy { it.loggedAtMillis }
             },
             otherDays = (byDay - day.toString()).map { (date, items) -> LocalDate.parse(date) to items.size }.sortedBy { it.first }.toMap(),
-            pending = pending,
+            pending = uploadable,
             skipped = local.skipped,
             addedCount = local.added?.uuids?.size ?: 0,
+            updatedCount = local.added?.replaced?.size ?: 0,
             isBusy = local.running > 0,
             error = local.error,
         )

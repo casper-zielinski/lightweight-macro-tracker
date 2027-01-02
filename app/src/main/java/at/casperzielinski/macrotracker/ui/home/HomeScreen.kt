@@ -154,6 +154,7 @@ fun HomeRouteScreen(
         onDeleteSection = { viewModel.deleteSection(it.id) },
         onArrange = viewModel::arrange,
         newOnlineCount = syncState.newCount,
+        changedOnlineCount = syncState.changedCount,
         onOpenSync = sync::open,
         topBarActions = topBarActions,
     )
@@ -196,6 +197,7 @@ fun HomeScreen(
     onDeleteSection: (Section) -> Unit = {},
     onArrange: (List<DayRow>) -> Unit = {},
     newOnlineCount: Int = 0,
+    changedOnlineCount: Int = 0,
     onOpenSync: () -> Unit = {},
     topBarActions: @Composable () -> Unit = {},
 ) {
@@ -308,7 +310,7 @@ fun HomeScreen(
 
                 if (newOnlineCount > 0) {
                     item(key = "new_online") {
-                        NewOnlineBanner(newOnlineCount, onOpenSync, Modifier.animateItem())
+                        NewOnlineBanner(newOnlineCount, changedOnlineCount, onOpenSync, Modifier.animateItem())
                     }
                 }
 

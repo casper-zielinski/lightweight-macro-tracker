@@ -119,6 +119,8 @@ data class SyncItemEntity(
     val content: String?,
     /** Von hier hochgeladen. Nur solche Items lassen sich von hier online löschen. */
     val isOwn: Boolean,
+    /** Online-Stand, mit dem [content] zuletzt verglichen wurde. Null nach dem Hochladen, dann vergleicht der nächste Check. */
+    val version: String? = null,
 )
 
 data class LoggedDayRow(val epochDay: Long, val lastLoggedAtMillis: Long)

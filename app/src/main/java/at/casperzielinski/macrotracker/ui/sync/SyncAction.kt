@@ -69,9 +69,9 @@ fun SyncButton(newCount: Int, onClick: () -> Unit) {
     }
 }
 
-/** Hinweis über der Tagesliste, solange online etwas Neues liegt. */
+/** Hinweis über der Tagesliste, solange online etwas Neues oder Geändertes liegt. [changedCount] ist ein Teil von [newCount]. */
 @Composable
-fun NewOnlineBanner(newCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NewOnlineBanner(newCount: Int, changedCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
@@ -87,7 +87,11 @@ fun NewOnlineBanner(newCount: Int, onClick: () -> Unit, modifier: Modifier = Mod
         ) {
             Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, modifier = Modifier.size(22.dp))
             Text(
-                text = pluralStringResource(R.plurals.sync_banner, newCount, newCount),
+                text = when (changedCount) {
+                    0 -> pluralStringResource(R.plurals.sync_banner, newCount, newCount)
+                    newCount -> pluralStringResource(R.plurals.sync_banner_changed, changedCount, changedCount)
+                    else -> pluralStringResource(R.plurals.sync_banner_both, changedCount, changedCount, newCount - changedCount)
+                },
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )

@@ -70,10 +70,28 @@ class SyncSheetTest {
         )
         show { SyncSheetContent(state, callbacks) }
 
-        composeRule.onNodeWithText("Changed", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Changed · 50g", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithContentDescription("Logged on this phone", useUnmergedTree = true).assertExists()
         listOf("Skyr bowl", "Add to my log", "Hide unselected", "Upload", "Fri, Jan 1 (2)").forEach(::click)
         assertEquals(listOf("toggle 1", "add", "hide", "upload", "day 2027-01-01"), calls)
+    }
+
+    @Test
+    fun explainsChangesFromTheWebApp() {
+        val state = SyncUiState(
+            day = today,
+            user = User("u", "casper@example.com"),
+            incoming = listOf(item("1", "Oats bowl", LogSource.PHONE), item("2", "Salad", LogSource.PHONE)),
+            changed = setOf("1", "2"),
+            conflicts = setOf("2"),
+            skipped = setOf("2"),
+        )
+        show { SyncSheetContent(state, callbacks) }
+
+        composeRule.onNodeWithText("Changed online · 50g", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Changed online and here · 50g", useUnmergedTree = true).assertExists()
+        listOf("Update my log", "Dismiss unselected").forEach(::click)
+        assertEquals(listOf("add", "hide"), calls)
     }
 
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { MacroTrackerTheme { content() } }

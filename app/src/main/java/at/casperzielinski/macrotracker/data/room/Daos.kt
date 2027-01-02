@@ -148,6 +148,9 @@ interface SyncDao {
     @Query("SELECT uuid FROM sync_items WHERE userId = :userId")
     suspend fun knownUuids(userId: String): List<String>
 
+    @Query("SELECT * FROM sync_items WHERE userId = :userId")
+    suspend fun all(userId: String): List<SyncItemEntity>
+
     @Query("SELECT uuid FROM logs")
     suspend fun logUuids(): List<String>
 

@@ -1,5 +1,6 @@
 package at.casperzielinski.macrotracker.ui.sync
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -53,6 +54,7 @@ import at.casperzielinski.macrotracker.sync.SharedFood
 import at.casperzielinski.macrotracker.sync.SharedLog
 import at.casperzielinski.macrotracker.sync.SharedPortion
 import at.casperzielinski.macrotracker.sync.User
+import at.casperzielinski.macrotracker.ui.components.formatDisplayGrams
 import at.casperzielinski.macrotracker.ui.components.roundedCarbs
 import at.casperzielinski.macrotracker.ui.components.roundedFat
 import at.casperzielinski.macrotracker.ui.components.roundedKcal
@@ -170,17 +172,21 @@ private fun SignIn(state: SyncUiState, callbacks: SyncCallbacks) {
 @Composable
 private fun Incoming(state: SyncUiState, callbacks: SyncCallbacks) {
     val incoming = state.incoming
-    val selected = incoming.orEmpty().count { it.id !in state.skipped }
+    val (skipped, selected) = incoming.orEmpty().partition { it.id in state.skipped }
+    val doneCount = state.addedCount + state.updatedCount
 
     Title(stringResource(R.string.sync_title_day, state.day.format(DayFormatter)))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Subtitle(stringResource(R.string.sync_new_title), Modifier.weight(1f))
         TextButton(onClick = callbacks.onCheck, enabled = !state.isBusy) { Text(stringResource(R.string.sync_check)) }
     }
-    if (state.addedCount > 0) {
+    if (doneCount > 0) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = pluralStringResource(R.plurals.sync_added, state.addedCount, state.addedCount),
+                text = listOfNotNull(
+                    R.plurals.sync_added.takeIf { state.addedCount > 0 }?.let { it to state.addedCount },
+                    R.plurals.sync_updated.takeIf { state.updatedCount > 0 }?.let { it to state.updatedCount },
+                ).map { (text, count) -> pluralStringResource(text, count, count) }.joinToString(", "),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .weight(1f)
@@ -191,20 +197,35 @@ private fun Incoming(state: SyncUiState, callbacks: SyncCallbacks) {
     }
     when {
         incoming == null -> Muted(stringResource(if (state.isBusy) R.string.sync_loading else R.string.sync_not_checked))
-        incoming.isEmpty() -> if (state.addedCount == 0) Muted(stringResource(R.string.sync_new_none))
+        incoming.isEmpty() -> if (doneCount == 0) Muted(stringResource(R.string.sync_new_none))
         else -> {
-            Muted(stringResource(R.string.sync_new_text))
-            ItemList(incoming.map { it to null }, state.skipped, callbacks.onToggle)
+            val hasChanges = incoming.any { it.id in state.changed }
+            Muted(stringResource(if (hasChanges) R.string.sync_changed_text else R.string.sync_new_text))
+            ItemList(
+                items = incoming.map { item ->
+                    item to when (item.id) {
+                        in state.conflicts -> R.string.sync_online_conflict
+                        in state.changed -> R.string.sync_online_changed
+                        else -> null
+                    }
+                },
+                skipped = state.skipped,
+                onToggle = callbacks.onToggle,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selected < incoming.size) {
-                    TextButton(onClick = callbacks.onHide, enabled = !state.isBusy) { Text(stringResource(R.string.sync_hide)) }
+                if (skipped.isNotEmpty()) {
+                    val isDismiss = skipped.any { it.id in state.changed }
+                    TextButton(onClick = callbacks.onHide, enabled = !state.isBusy) {
+                        Text(stringResource(if (isDismiss) R.string.sync_dismiss else R.string.sync_hide))
+                    }
                 }
-                Button(onClick = callbacks.onAdd, enabled = selected > 0 && !state.isBusy) {
-                    Text(stringResource(R.string.sync_add))
+                Button(onClick = callbacks.onAdd, enabled = selected.isNotEmpty() && !state.isBusy) {
+                    val isUpdate = selected.any { it.id in state.changed }
+                    Text(stringResource(if (isUpdate) R.string.sync_update else R.string.sync_add))
                 }
             }
         }
@@ -230,7 +251,17 @@ private fun Outgoing(state: SyncUiState, callbacks: SyncCallbacks) {
         return
     }
     Muted(stringResource(R.string.sync_pending_text))
-    ItemList(state.pending.map { it.item to it.kind }, state.skipped, callbacks.onToggle)
+    ItemList(
+        items = state.pending.map { (item, kind) ->
+            item to when (kind) {
+                PendingChange.Kind.New -> null
+                PendingChange.Kind.Changed -> R.string.sync_kind_changed
+                PendingChange.Kind.Deleted -> R.string.sync_kind_deleted
+            }
+        },
+        skipped = state.skipped,
+        onToggle = callbacks.onToggle,
+    )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Button(onClick = callbacks.onUpload, enabled = !state.isBusy && state.pending.any { it.item.id !in state.skipped }) {
             Text(stringResource(R.string.sync_upload))
@@ -238,25 +269,23 @@ private fun Outgoing(state: SyncUiState, callbacks: SyncCallbacks) {
     }
 }
 
+/** Jedes Item mit einem Hinweis, was damit ist. */
 @Composable
-private fun ItemList(items: List<Pair<SharedLog, PendingChange.Kind?>>, skipped: Set<String>, onToggle: (String) -> Unit) {
+private fun ItemList(items: List<Pair<SharedLog, Int?>>, skipped: Set<String>, onToggle: (String) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column {
-            items.forEach { (item, kind) -> ItemRow(item, kind, isSelected = item.id !in skipped, onToggle = { onToggle(item.id) }) }
+            items.forEach { (item, note) -> ItemRow(item, note, isSelected = item.id !in skipped, onToggle = { onToggle(item.id) }) }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: SharedLog, kind: PendingChange.Kind?, isSelected: Boolean, onToggle: () -> Unit) {
+private fun ItemRow(item: SharedLog, @StringRes note: Int?, isSelected: Boolean, onToggle: () -> Unit) {
     val macros = item.macros
     val details = listOfNotNull(
-        when (kind) {
-            PendingChange.Kind.Changed -> stringResource(R.string.sync_kind_changed)
-            PendingChange.Kind.Deleted -> stringResource(R.string.sync_kind_deleted)
-            else -> null
-        },
+        note?.let { stringResource(it) },
         item.section,
+        item.portions.singleOrNull()?.let { formatDisplayGrams(it.grams) },
     )
     Row(
         modifier = Modifier
@@ -341,6 +370,7 @@ private fun SyncSheetPreview() {
                     day = LocalDate.of(2026, 12, 31),
                     user = User("u", "casper@example.com"),
                     incoming = listOf(item("1", "Skyr berry bowl", LogSource.WEB), item("2", "Oats", LogSource.WEB)),
+                    changed = setOf("2"),
                     otherDays = mapOf(LocalDate.of(2027, 1, 1) to 2),
                     pending = listOf(PendingChange(item("3", "Oats bowl", LogSource.PHONE), PendingChange.Kind.Changed)),
                     skipped = setOf("2"),

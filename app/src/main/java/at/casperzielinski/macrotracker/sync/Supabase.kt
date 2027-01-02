@@ -23,9 +23,9 @@ import kotlinx.serialization.json.put
 
 data class User(val id: String, val email: String)
 
-/** Ein Item, das online liegt, noch ohne Inhalt. */
+/** Ein Item, das online liegt, noch ohne Inhalt. [version] ändert sich mit jedem Hochladen. */
 @Serializable
-data class OnlineItem(val id: String, val date: String)
+data class OnlineItem(val id: String, val date: String, @SerialName("updated_at") val version: String)
 
 /** Der Server hat abgelehnt. [code] ist der Fehlercode von Supabase, z. B. `otp_expired`. */
 class SupabaseException(val status: Int, val code: String?) : IOException("Supabase $status $code")
@@ -92,7 +92,7 @@ class Supabase(
     override suspend fun list(): List<OnlineItem> = buildList {
         do {
             val after = lastOrNull()?.let { "&id=gt.${it.id}" }.orEmpty()
-            val page = decode<List<OnlineItem>>(rest(LOGS, "GET", "select=id,date&order=id&limit=$PAGE$after"))
+            val page = decode<List<OnlineItem>>(rest(LOGS, "GET", "select=id,date,updated_at&order=id&limit=$PAGE$after"))
             addAll(page)
         } while (page.size == PAGE)
     }
