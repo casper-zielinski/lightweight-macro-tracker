@@ -88,6 +88,7 @@ class SyncViewModelTest {
 
         val salad = ready.incoming!!.single { it.name == "Salad" }
         viewModel.toggle(salad.id)
+        await { salad.id in skipped }
         viewModel.addSelected()
         await { addedCount == 1 && incoming?.size == 1 && !isBusy }
         assertEquals(2, logs.observeDay(today).first().entries.size)
