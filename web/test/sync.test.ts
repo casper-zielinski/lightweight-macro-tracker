@@ -11,16 +11,24 @@ let n = 0
 let web: MacroDb
 let other: MacroDb
 let online: Map<string, SharedLog>
+let versions: Map<string, string>
+let fetched: string[]
 
 const remote: sync.Remote = {
-  ids: async () => [...online.keys()],
-  get: async (ids) => ids.flatMap((id) => structuredClone(online.get(id)) ?? []),
-  put: async (logs) => logs.forEach((l) => online.set(l.id, structuredClone(l))),
+  list: async () => [...online.keys()].map((id) => ({ id, version: versions.get(id)! })),
+  get: async (ids) => { fetched.push(...ids); return ids.flatMap((id) => structuredClone(online.get(id)) ?? []) },
+  // Wie die Datenbank: Jedes Hochladen ergibt einen neuen Stand, und die Felder kommen in anderer Reihenfolge zurück.
+  put: async (logs) => logs.forEach((l) => {
+    online.set(l.id, Object.fromEntries(Object.entries(structuredClone(l)).reverse()) as unknown as SharedLog)
+    versions.set(l.id, String(n++))
+  }),
   remove: async (ids) => ids.forEach((id) => online.delete(id)),
 }
 
 beforeEach(() => {
   online = new Map()
+  versions = new Map()
+  fetched = []
   web = new MacroDb(`web-${n++}`)
   other = new MacroDb(`other-${n++}`)
 })
@@ -31,7 +39,13 @@ const logFood = async (db: MacroDb, name: string, grams = 100, section: string |
   return db.log(date, { name: null, portions: [{ foodId: food.id, grams }] }, section)
 }
 const uploadAll = async (db: MacroDb) => sync.upload(db, ME, remote, await sync.findPending(db, ME))
-const getAll = async (db: MacroDb) => sync.addToLog(db, ME, await remote.get(await sync.findNew(db, ME, remote)))
+const news = (db: MacroDb) => sync.findNews(db, ME, remote)
+const newIds = async (db: MacroDb) => (await news(db)).newIds
+const changedIds = async (db: MacroDb) => (await news(db)).changed.map((c) => c.id)
+const getAll = async (db: MacroDb) => {
+  const found = await news(db)
+  return sync.addToLog(db, ME, [...(await remote.get(found.newIds)), ...found.changed], found.versions)
+}
 const kinds = async (db: MacroDb) => (await sync.findPending(db, ME)).map((p) => p.kind)
 const day = async (db: MacroDb) => {
   const { logs, sections } = await db.range(DAY, DAY)
@@ -58,9 +72,9 @@ test('fetched items are known, also after deleting them', async () => {
   const id = await logFood(web, 'Honey')
   await uploadAll(web)
   await getAll(other)
-  expect(await sync.findNew(other, ME, remote)).toEqual([])
+  expect(await newIds(other)).toEqual([])
   await other.deleteLog(id)
-  expect(await sync.findNew(other, ME, remote)).toEqual([])
+  expect(await newIds(other)).toEqual([])
   // Nur wo es herkommt, lässt es sich online löschen.
   expect(await kinds(other)).toEqual([])
   expect(online.size).toBe(1)
@@ -80,9 +94,10 @@ test('changes to a fetched item stay here until they are uploaded', async () => 
   await uploadAll(other)
   expect(online.get(id)).toMatchObject({ name: 'More honey', source: 'WEB', portions: [{ grams: 50 }] })
   expect(await kinds(other)).toEqual([])
-  // Die Kopie auf dem anderen Gerät bleibt, wie sie ist, und wird nicht noch einmal angeboten.
+  // Die Kopie auf dem anderen Gerät bleibt, wie sie ist, bis man die Änderung holt.
   expect((await web.logs.get(id))?.portions[0]?.grams).toBe(10)
-  expect(await sync.findNew(web, ME, remote)).toEqual([])
+  expect(await newIds(web)).toEqual([])
+  expect(await changedIds(web)).toEqual([id])
 })
 
 test('moving an item to another day or section is a change', async () => {
@@ -141,14 +156,14 @@ test('getting items can be undone', async () => {
   await sync.undoAdd(other, ME, added)
 
   expect([await other.logs.count(), await other.sections.count(), await other.foods.count()]).toEqual([0, 0, foods])
-  expect(await sync.findNew(other, ME, remote)).toHaveLength(1)
+  expect(await newIds(other)).toHaveLength(1)
 })
 
 test('hidden items are not offered again', async () => {
   const id = await logFood(web, 'Honey')
   await uploadAll(web)
-  await sync.hide(other, ME, [id])
-  expect(await sync.findNew(other, ME, remote)).toEqual([])
+  await sync.hide(other, ME, [id], (await news(other)).versions)
+  expect(await newIds(other)).toEqual([])
   expect(await kinds(other)).toEqual([])
 })
 
@@ -169,5 +184,113 @@ test('items from a backup are the same items online', async () => {
   await logFood(web, 'Honey')
   await uploadAll(web)
   await importBackup(web, await exportBackup(web))
-  expect(await sync.findNew(web, ME, remote)).toEqual([])
+  expect(await newIds(web)).toEqual([])
+})
+
+/** Honey mit 10 g auf beiden Geräten, danach hat [other] daraus 50 g gemacht und hochgeladen. */
+const changedElsewhere = async () => {
+  const first = await logFood(web, 'Rice cakes', 30)
+  const id = await logFood(web, 'Honey', 10)
+  await uploadAll(web)
+  await getAll(other)
+  const log = (await other.logs.get(id))!
+  await other.updateLog(id, { name: null, portions: [{ ...log.portions[0]!, grams: 50 }] })
+  await uploadAll(other)
+  return { first, id }
+}
+
+test('a change from another device replaces the item in place', async () => {
+  const { first, id } = await changedElsewhere()
+  await logFood(web, 'Olive oil', 5)
+  expect(await changedIds(web)).toEqual([id])
+
+  const { logIds, replaced } = await getAll(web)
+
+  expect([logIds.length, replaced.length]).toEqual([0, 1])
+  expect(await day(web)).toEqual([['-', 'Rice cakes', 30], ['-', 'Honey', 50], ['-', 'Olive oil', 5]])
+  expect(await changedIds(web)).toEqual([])
+  // Es bleibt das eigene Item: Löschen geht weiter auch online.
+  await web.deleteLog(id)
+  expect((await sync.findPending(web, ME)).map((p) => p.kind).sort()).toEqual(['deleted', 'new'])
+  expect(first).not.toBe(id)
+})
+
+test('getting a change can be undone', async () => {
+  const { id } = await changedElsewhere()
+  const added = await getAll(web)
+  await sync.undoAdd(web, ME, added)
+  expect((await web.logs.get(id))?.portions[0]?.grams).toBe(10)
+  expect(await changedIds(web)).toEqual([id])
+  expect(await kinds(web)).toEqual([])
+})
+
+test('a dismissed change comes back only after the next change', async () => {
+  const { id } = await changedElsewhere()
+  await sync.hide(web, ME, [id], (await news(web)).versions)
+  expect(await changedIds(web)).toEqual([])
+  expect(await kinds(web)).toEqual([])
+  expect((await web.logs.get(id))?.portions[0]?.grams).toBe(10)
+
+  const log = (await other.logs.get(id))!
+  await other.updateLog(id, { name: 'Again', portions: log.portions })
+  await uploadAll(other)
+  expect(await changedIds(web)).toEqual([id])
+})
+
+test('a change on both devices is offered and nothing is overwritten', async () => {
+  const { id } = await changedElsewhere()
+  const log = (await web.logs.get(id))!
+  await web.updateLog(id, { name: null, portions: [{ ...log.portions[0]!, grams: 77 }] })
+  expect(await changedIds(web)).toEqual([id])
+  expect((await web.logs.get(id))?.portions[0]?.grams).toBe(77)
+  await sync.hide(web, ME, [id], (await news(web)).versions)
+  // Die eigene Version lässt sich danach hochladen.
+  expect(await kinds(web)).toEqual(['changed'])
+})
+
+test('an item deleted here does not come back when it changes', async () => {
+  const { id } = await changedElsewhere()
+  await web.deleteLog(id)
+  expect(await news(web)).toMatchObject({ newIds: [], changed: [] })
+})
+
+test('a moved item moves here too', async () => {
+  const id = await logFood(web, 'Honey', 10)
+  await uploadAll(web)
+  await getAll(other)
+  await other.moveLog(id, '2027-01-01', await other.addSection('2027-01-01', 'Lunch'))
+  await uploadAll(other)
+  await getAll(web)
+  const log = (await web.logs.get(id))!
+  expect([log.date, (await web.sections.get(log.sectionId!))?.name]).toEqual(['2027-01-01', 'Lunch'])
+})
+
+test('a change with other food values leaves the food here alone', async () => {
+  const id = await logFood(web, 'Honey', 10)
+  await uploadAll(web)
+  await getAll(other)
+  const copy = (await other.logs.get(id))!
+  const honey = (await other.foods.get(copy.portions[0]!.foodId))!
+  const mine = (await web.foods.toArray()).find((f) => f.name === 'Honey')!
+  online.set(id, { ...online.get(id)!, portions: [{ grams: 10, food: { ...mine, kcal: 999 } }] })
+  versions.set(id, 'x')
+  expect(honey.kcal).toBe(304)
+
+  await getAll(web)
+
+  expect((await web.foods.get(mine.id))?.kcal).toBe(304)
+  const used = (await web.foods.get((await web.logs.get(id))!.portions[0]!.foodId))!
+  expect([used.kcal, used.isHidden]).toEqual([999, true])
+  expect(await kinds(web)).toEqual([])
+  expect(await changedIds(web)).toEqual([])
+})
+
+test('contents are only loaded for items with another version', async () => {
+  await logFood(web, 'Honey')
+  await uploadAll(web)
+  // Nach dem Hochladen vergleicht der nächste Check einmal, danach ist der Stand bekannt.
+  await news(web)
+  fetched = []
+  expect(await news(web)).toMatchObject({ newIds: [], changed: [] })
+  expect(fetched).toEqual([])
 })

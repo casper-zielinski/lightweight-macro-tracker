@@ -20,13 +20,19 @@ function readRoute(): { view: View; date: string } {
   return { view: view in VIEWS ? (view as View) : 'log', date: isDate(date) ? date : today() }
 }
 
+function newsText(added: number, changed: number) {
+  const items = (n: number, kind: string) => `${n} ${kind} ${n === 1 ? 'item' : 'items'}`
+  if (added && changed) return `${added} new and ${items(changed, 'changed')} online`
+  return `${added ? items(added, 'new') : items(changed, 'changed')} online`
+}
+
 export function App() {
   const [route, setRoute] = useState(readRoute)
   const [file, setFile] = useState<File | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const [syncing, setSyncing] = useState(false)
-  const { user, newIds, pending } = useAccount()
-  const news = newIds?.length ?? 0
+  const { user, news: online, pending } = useAccount()
+  const news = (online?.newIds.length ?? 0) + (online?.changed.length ?? 0)
   const library = useLibrary()
   const toast = useToast()
 
@@ -80,7 +86,7 @@ export function App() {
         {news > 0 && (
           <button type="button" className="news" onClick={() => setSyncing(true)}>
             <CloudIcon />
-            <span className="grow">{news === 1 ? '1 new item online' : `${news} new items online`}</span>
+            <span className="grow">{newsText(online?.newIds.length ?? 0, online?.changed.length ?? 0)}</span>
             <span className="review">Review</span>
           </button>
         )}
