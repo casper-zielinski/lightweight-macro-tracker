@@ -212,6 +212,7 @@
     <string name="sync_pending_title">Only on this phone</string>
     <string name="sync_pending_text">Upload new and changed items to get them in the web app.</string>
     <string name="sync_pending_none">Everything from this day is uploaded.</string>
+    <string name="sync_pending_conflict">Items changed in both places are listed above. Choose there which version to keep.</string>
     <string name="sync_upload">Upload</string>
     <string name="sync_online_changed">Changed online</string>
     <string name="sync_online_conflict">Changed online and here</string>

@@ -174,7 +174,9 @@ function SyncContent({ date, onClose }: { date: string; onClose: () => void }) {
       <section className="sync" aria-label="Only in this browser">
         <h3>Only in this browser</h3>
         {pending.length === 0 ? (
-          <p className="muted">{allDays ? 'Everything is uploaded.' : 'Everything from this day is uploaded.'}</p>
+          <p className="muted">{items?.some((i) => conflicts.has(i.id))
+            ? 'Items changed in both places are listed above. Choose there which version to keep.'
+            : allDays ? 'Everything is uploaded.' : 'Everything from this day is uploaded.'}</p>
         ) : (
           <>
             <p className="muted">Upload new and changed items to get them on your phone.</p>

@@ -247,7 +247,7 @@ private fun Incoming(state: SyncUiState, callbacks: SyncCallbacks) {
 private fun Outgoing(state: SyncUiState, callbacks: SyncCallbacks) {
     Subtitle(stringResource(R.string.sync_pending_title))
     if (state.pending.isEmpty()) {
-        Muted(stringResource(R.string.sync_pending_none))
+        Muted(stringResource(if (state.conflicts.isEmpty()) R.string.sync_pending_none else R.string.sync_pending_conflict))
         return
     }
     Muted(stringResource(R.string.sync_pending_text))
